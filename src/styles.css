@@ -30,3 +30,5 @@ body{background:var(--surface);color:var(--text);transition:background .2s,color
 .theme-switch button.selected{background:var(--card);color:var(--accent-strong);box-shadow:0 2px 9px rgba(40,90,130,.1)}
 
 .app-dialog textarea{display:block;width:100%;resize:vertical;min-height:84px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;line-height:1.45}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.dialog-actions .primary{margin-top:0}.wheel-scale{font-size:8px;fill:var(--muted)}.wheel-label{font-size:7px;fill:var(--muted);font-weight:600}.wheel-value{font-size:9px;fill:var(--accent-strong);font-weight:800}
+
+.card-actions{display:flex;align-items:center;gap:6px}.card-actions button{width:34px;height:34px;border-radius:10px;background:var(--tint);display:grid;place-items:center}.card-actions svg{width:16px;height:16px}

@@ -53,3 +53,21 @@ body{background:var(--surface);color:var(--text);transition:background .2s,color
 .primary{background:var(--accent);box-shadow:0 5px 16px var(--accent-soft)}
 .primary:active{filter:brightness(.96)}
 @media(max-width:380px){.palette-grid{grid-template-columns:1fr}}
+
+
+/* Structured goal editor */
+.goal-editor-modal{width:min(100%,520px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+.goal-editor-modal h2{margin:0 0 18px;font-size:23px}
+.goal-field{display:grid;gap:7px;margin:12px 0;color:var(--text);font-size:13px;font-weight:650}
+.goal-field input,.goal-field textarea,.goal-field select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font:inherit;font-weight:400}
+.goal-field textarea{resize:vertical;min-height:76px;line-height:1.45}
+.goal-field input:focus,.goal-field textarea:focus,.goal-field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.goal-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.goal-reminder-toggle{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:12px}
+.goal-reminder-toggle label{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650}
+.goal-reminder-toggle input,.weekday-picker input{accent-color:var(--accent);width:18px;height:18px}
+.goal-reminder-fields{padding-top:4px}
+.weekday-picker{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:8px 0;margin:6px 0}
+.weekday-picker legend{font-size:13px;font-weight:650;margin-bottom:8px}
+.weekday-picker label{display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px}
+@media(max-width:390px){.goal-form-row{grid-template-columns:1fr;gap:0}.goal-editor-modal{padding:18px}}

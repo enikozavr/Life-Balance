@@ -1,6 +1,6 @@
 import { db } from '../database/db';
 
-const tableNames = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','schemaMetadata'] as const;
+const tableNames = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','backupHistory','schemaMetadata'] as const;
 type TableName = typeof tableNames[number];
 export interface BackupEnvelope { format: 'life-balance-backup'; version: 1; createdAt: string; data: Record<TableName, any[]>; checksum: string }
 async function digest(value: unknown) {

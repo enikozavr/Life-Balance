@@ -30,7 +30,7 @@ export async function validateBackup(input: any): Promise<BackupEnvelope> {
 }
 export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'merge' = 'replace') {
   const tables = tableNames.map(name => (db as any)[name]);
-  await db.transaction('rw', ...tables, async () => {
+  await db.transaction('rw', tables as any, async () => {
     if (mode === 'replace') for (const table of tables) await table.clear();
     for (const name of tableNames) if (backup.data[name].length) await (db as any)[name].bulkPut(backup.data[name]);
   });

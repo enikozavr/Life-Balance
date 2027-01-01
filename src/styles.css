@@ -28,3 +28,5 @@ body{background:var(--surface);color:var(--text);transition:background .2s,color
 .theme-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:var(--tint);border-radius:14px}
 .theme-switch button{border:0;border-radius:10px;padding:11px;background:transparent;color:var(--muted);font-weight:650}
 .theme-switch button.selected{background:var(--card);color:var(--accent-strong);box-shadow:0 2px 9px rgba(40,90,130,.1)}
+
+.app-dialog textarea{display:block;width:100%;resize:vertical;min-height:84px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;line-height:1.45}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.dialog-actions .primary{margin-top:0}.wheel-scale{font-size:8px;fill:var(--muted)}.wheel-label{font-size:7px;fill:var(--muted);font-weight:600}.wheel-value{font-size:9px;fill:var(--accent-strong);font-weight:800}

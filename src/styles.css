@@ -1433,3 +1433,5 @@ button:not(:disabled):active{transform:scale(.985);filter:brightness(.98)}
  }
  .category-bar-button:active .category-meter-wrap{transform:none;filter:none}
 }
+
+.danger-zone{border-color:rgba(180,35,24,.28)}.danger-zone h3{color:var(--text)}.danger-zone p{color:var(--muted);font-size:13px;line-height:1.5}.danger{border:0;border-radius:15px;padding:14px 18px;font-size:14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#b42318;color:#fff}.danger:active{background:#8f1c13}

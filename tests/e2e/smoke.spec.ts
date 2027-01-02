@@ -49,3 +49,18 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await page.getByRole('button', { name: 'Цілі', exact: true }).click();
   await expect(page.locator('.goal-compact-header').getByRole('button', { name: 'Виконано' })).toBeVisible();
 });
+
+test('keeps button feedback brief and disables it for reduced motion', async ({ page }) => {
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'Колесо' });
+  const transitionDuration = () => button.evaluate(element =>
+    Math.max(...getComputedStyle(element).transitionDuration.split(',').map(duration => {
+      const value = Number.parseFloat(duration);
+      return duration.trim().endsWith('ms') ? value / 1000 : value;
+    }))
+  );
+
+  expect(await transitionDuration()).toBeLessThanOrEqual(0.2);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await transitionDuration()).toBe(0);
+});

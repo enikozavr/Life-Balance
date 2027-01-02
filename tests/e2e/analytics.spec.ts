@@ -10,6 +10,10 @@ test('shows analytics sections and period controls without sample data', async (
   await expect(page.getByRole('heading', { name: 'Рух цілей' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Історія прогресу цілей' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Що відбувається' })).toBeVisible();
+  const insightItem = page.locator('.analytics-insight-item').first();
+  await expect(insightItem).toBeVisible();
+  await expect(insightItem).toHaveAttribute('draggable', 'true');
+  expect(await insightItem.evaluate(element => getComputedStyle(element).fontSize)).toBe('15px');
   await expect(page.getByRole('heading', { name: 'Звички окремо' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Зміни сфер' })).toBeVisible();
 

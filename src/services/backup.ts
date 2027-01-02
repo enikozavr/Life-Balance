@@ -81,11 +81,9 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
   });
 }
 
-export async function restoreLatestCheckpoint() {
-  const checkpoints = await db.backupHistory.where('kind').equals('internal').toArray();
-  const checkpoint = checkpoints.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  if (!checkpoint?.snapshot || typeof checkpoint.snapshot !== 'object') throw new Error('Контрольної копії для відновлення немає.');
-  const snapshot = checkpoint.snapshot as Partial<BackupData>;
+export async function validateCheckpointSnapshot(input: unknown, checksum?: string): Promise<BackupData> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Контрольна копія пошкоджена.');
+  const snapshot = input as Partial<BackupData>;
   for (const name of tableNames) {
     if (name === 'backupHistory') continue;
     const rows = snapshot[name];
@@ -93,14 +91,21 @@ export async function restoreLatestCheckpoint() {
     const key = primaryKeys[name];
     const seen = new Set<string>();
     for (const row of rows) {
-      if (!row || typeof row !== 'object' || typeof row[key] !== 'string' || !row[key].trim() || seen.has(row[key])) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row[key] !== 'string' || !row[key].trim() || seen.has(row[key])) {
         throw new Error(`Контрольна копія пошкоджена: некоректні записи в ${name}.`);
       }
       seen.add(row[key]);
     }
   }
+  if (checksum && await digest(snapshot) !== checksum) throw new Error('Контрольна копія пошкоджена: контрольна сума не збігається.');
+  return snapshot as BackupData;
+}
+export async function restoreLatestCheckpoint() {
+  const checkpoints = await db.backupHistory.where('kind').equals('internal').toArray();
+  const checkpoint = checkpoints.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!checkpoint?.snapshot || typeof checkpoint.snapshot !== 'object') throw new Error('Контрольної копії для відновлення немає.');
   // Older checkpoints remain restorable; new checkpoints also carry a SHA-256 integrity check.
-  if (checkpoint.checksum && await digest(snapshot) !== checkpoint.checksum) throw new Error('Контрольна копія пошкоджена: контрольна сума не збігається.');
+  const snapshot = await validateCheckpointSnapshot(checkpoint.snapshot, checkpoint.checksum);
   const tables = tableNames.filter(name => name !== 'backupHistory').map(name => (db as any)[name]);
   await db.transaction('rw', tables as any, async () => {
     for (const name of tableNames) {

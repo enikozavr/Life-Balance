@@ -6,13 +6,13 @@ test('dashboard life-area bar expands to show its score history', async ({ page 
   await page.getByRole('button', { name: 'Колесо' }).click();
   const score = page.getByRole('slider', { name: 'Оцінка: Здоров’я і фізичний стан' }).first();
   await score.focus();
-  for (let i = 0; i < 3; i++) await score.press('ArrowRight');
+  for (let i = 0; i < 8; i++) await score.press('ArrowRight');
   await expect(score).toHaveValue('8');
   await page.getByRole('button', { name: 'Зберегти оцінювання' }).click();
   await page.getByRole('button', { name: 'Головна' }).click();
   const bar = page.locator('.category-bar-button').first();
   await expect(bar).toContainText('Здоров’я і фізичний стан');
-  await expect(bar).toContainText('8/10');
+  await expect(bar).toContainText('8%');
   await bar.click();
   const details = page.locator('.category-detail').first();
   await expect(bar).toHaveAttribute('aria-expanded', 'true');

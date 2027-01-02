@@ -1,4 +1,4 @@
-import type { Habit, HabitCompletion, WheelAssessment, Goal } from '../types/domain';
+import type { Habit, HabitCompletion, WheelAssessment, Goal, GoalProgress } from '../types/domain';
 import { isHabitScheduled, localDateKey } from './habits';
 
 export type AnalyticsPeriod = 'week' | 'month' | 'quarter' | 'year' | 'all';
@@ -86,4 +86,43 @@ export function goalOverview(goals: Goal[], now=new Date()) {
     cancelled:visible.filter(goal=>goal.status==='cancelled').length,
     overdue:overdue.length,averageProgress
   };
+}
+
+
+export interface GoalHistoryAnalytics {
+  completedInPeriod:number;
+  averageCompletionDays:number|null;
+  postponements:number;
+  staleGoals:{goal:Goal;daysSinceUpdate:number;lastUpdatedAt:string}[];
+}
+export function goalHistoryAnalytics(goals:Goal[],history:GoalProgress[],period:AnalyticsPeriod='all',now=new Date()):GoalHistoryAnalytics{
+  const visible=goals.filter(goal=>!goal.archived);
+  const start=periodStart(period,now);
+  const isInPeriod=(event:GoalProgress)=>!start||new Date(event.changedAt)>=start;
+  const completionEvents:GoalProgress[]=[];
+  for(const goal of visible){
+    const events=history.filter(item=>item.goalId===goal.id&&item.kind!=='daily-checkin').slice().sort((x,y)=>x.changedAt.localeCompare(y.changedAt));
+    const explicit=events.filter(item=>item.kind==='status-change'&&item.newStatus==='completed');
+    if(explicit.length) completionEvents.push(...explicit.filter(isInPeriod));
+    else {
+      const legacy=events.filter(item=>item.progress>=100&&item.kind!=='deadline-change');
+      if(legacy.length){const event=legacy[0];if(isInPeriod(event))completionEvents.push(event);}
+    }
+  }
+  const durations=completionEvents.flatMap(event=>{
+    const goal=visible.find(item=>item.id===event.goalId);
+    if(!goal)return [];
+    const startDate=goal.startDate??goal.createdAt.slice(0,10);
+    const completedDate=event.changedAt.slice(0,10);
+    const days=Math.floor((new Date(completedDate+'T12:00:00').getTime()-new Date(startDate+'T12:00:00').getTime())/86400000);
+    return days>=0?[days]:[];
+  });
+  const postponements=history.filter(event=>event.kind==='deadline-change'&&isInPeriod(event)&&!!event.previousDeadline&&!!event.newDeadline&&event.newDeadline>event.previousDeadline).length;
+  const staleGoals=visible.filter(goal=>!['completed','cancelled'].includes(goal.status)).flatMap(goal=>{
+    const activity=history.filter(event=>event.goalId===goal.id&&event.kind!=='daily-checkin').sort((x,y)=>y.changedAt.localeCompare(x.changedAt))[0];
+    const lastUpdatedAt=activity?.changedAt??goal.createdAt;
+    const daysSinceUpdate=Math.max(0,Math.floor((now.getTime()-new Date(lastUpdatedAt).getTime())/86400000));
+    return daysSinceUpdate>=14?[{goal,daysSinceUpdate,lastUpdatedAt}]:[];
+  }).sort((x,y)=>y.daysSinceUpdate-x.daysSinceUpdate);
+  return {completedInPeriod:completionEvents.length,averageCompletionDays:durations.length?Math.round(durations.reduce((sum,value)=>sum+value,0)/durations.length*10)/10:null,postponements,staleGoals};
 }

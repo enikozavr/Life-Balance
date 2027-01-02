@@ -368,7 +368,7 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 
 
 /* Compact goal cards and short-lived notifications */
-.goal-card{padding:12px 13px;border-radius:17px;gap:7px}
+.goal-card{display:grid;grid-template-columns:minmax(0,1fr);padding:12px 13px;border-radius:17px;gap:7px}
 .goal-card .section-head{margin:0;gap:8px}
 .goal-card .section-head h3{font-size:14px;line-height:1.3;min-width:0}
 .goal-card .card-actions{gap:5px}

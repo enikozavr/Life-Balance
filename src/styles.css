@@ -683,3 +683,7 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .goal-checkin-button{padding:8px 10px!important;font-size:11px!important}
 }
 @media(prefers-reduced-motion:reduce){.metric-progress-track span,.metrics .metric-card-button{transition:none}}
+
+
+/* Softer translucent fills for life-area meters */
+.category-bar-button .category-meter>span{opacity:.58}

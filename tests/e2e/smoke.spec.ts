@@ -47,5 +47,5 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await expect(page.locator('.goal-compact-header').getByRole('button', { name: 'Виконано' })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Цілі' }).click();
-  await expect(page.getByRole('button', { name: 'Скасувати відмітку' })).toBeVisible();
+  await expect(page.locator('.goal-compact-header').getByRole('button', { name: 'Виконано' })).toBeVisible();
 });

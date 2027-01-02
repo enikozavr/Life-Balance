@@ -4,6 +4,113 @@ const tableNames = ['categories','wheelAssessments','goals','goalProgressHistory
 type TableName = typeof tableNames[number];
 type BackupData = Record<TableName, any[]>;
 export interface BackupEnvelope { format: 'life-balance-backup'; version: 1; createdAt: string; data: BackupData; checksum: string }
+export interface EncryptedBackupEnvelope {
+  format: 'life-balance-backup-encrypted';
+  version: 1;
+  createdAt: string;
+  kdf: 'PBKDF2';
+  hash: 'SHA-256';
+  cipher: 'AES-GCM';
+  iterations: number;
+  salt: string;
+  iv: string;
+  ciphertext: string;
+}
+
+const encryptedIterations = 310_000;
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+
+async function deriveBackupKey(password: string, salt: Uint8Array, iterations = encryptedIterations): Promise<CryptoKey> {
+  const passwordBytes = new TextEncoder().encode(password);
+  const keyMaterial = await crypto.subtle.importKey('raw', passwordBytes, 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt as BufferSource, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+}
+
+export async function encryptBackupEnvelope(envelope: BackupEnvelope, password: string): Promise<EncryptedBackupEnvelope> {
+  if (password.length < 12) throw new Error('Пароль має містити щонайменше 12 символів.');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBackupKey(password, salt);
+  const plaintext = new TextEncoder().encode(JSON.stringify(envelope));
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, plaintext);
+  return {
+    format: 'life-balance-backup-encrypted',
+    version: 1,
+    createdAt: envelope.createdAt,
+    kdf: 'PBKDF2',
+    hash: 'SHA-256',
+    cipher: 'AES-GCM',
+    iterations: encryptedIterations,
+    salt: bytesToBase64(salt),
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(new Uint8Array(encrypted)),
+  };
+}
+
+export function isEncryptedBackup(input: unknown): input is EncryptedBackupEnvelope {
+  return !!input && typeof input === 'object' &&
+    (input as EncryptedBackupEnvelope).format === 'life-balance-backup-encrypted';
+}
+
+export async function decryptBackupEnvelope(input: unknown, password: string): Promise<BackupEnvelope> {
+  if (!isEncryptedBackup(input) || input.version !== 1 || input.kdf !== 'PBKDF2' ||
+      input.hash !== 'SHA-256' || input.cipher !== 'AES-GCM' ||
+      !Number.isSafeInteger(input.iterations) || input.iterations < 100_000 || input.iterations > 2_000_000) {
+    throw new Error('Непідтримуваний формат зашифрованої резервної копії.');
+  }
+  let salt: Uint8Array;
+  let iv: Uint8Array;
+  let ciphertext: Uint8Array;
+  try {
+    salt = base64ToBytes(input.salt);
+    iv = base64ToBytes(input.iv);
+    ciphertext = base64ToBytes(input.ciphertext);
+  } catch {
+    throw new Error('Зашифровану резервну копію пошкоджено.');
+  }
+  if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+    throw new Error('Зашифровану резервну копію пошкоджено.');
+  }
+  try {
+    const key = await deriveBackupKey(password, salt, input.iterations);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv as BufferSource },
+      key,
+      ciphertext as BufferSource,
+    );
+    const envelope = JSON.parse(new TextDecoder().decode(decrypted));
+    if (typeof input.createdAt !== 'string' || envelope.createdAt !== input.createdAt) {
+      throw new Error('Зашифровану резервну копію пошкоджено.');
+    }
+    return await validateBackup(envelope);
+  } catch (error) {
+    if (error instanceof Error && (
+      error.message === 'Зашифровану резервну копію пошкоджено.' ||
+      error.message === 'Некоректна дата створення резервної копії.' ||
+      error.message === 'Контрольна сума не збігається. Файл пошкоджений або змінений.' ||
+      error.message.startsWith('У резервній копії') ||
+      error.message.startsWith('Некоректний запис') ||
+      error.message.startsWith('Повторюється ключ')
+    )) throw error;
+    throw new Error('Неправильний пароль або пошкоджена резервна копія.');
+  }
+}
 
 async function digest(value: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
@@ -22,11 +129,12 @@ async function snapshot(): Promise<BackupData> {
   });
   return data;
 }
-export async function prepareBackupFile(): Promise<File> {
+export async function prepareBackupFile(password: string): Promise<File> {
   const payload = { format: 'life-balance-backup' as const, version: 1 as const, createdAt: new Date().toISOString(), data: await snapshot() };
   const envelope: BackupEnvelope = { ...payload, checksum: await digest(payload) };
-  const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.json`;
-  return new File([JSON.stringify(envelope, null, 2)], filename, { type: 'application/json' });
+  const encrypted = await encryptBackupEnvelope(envelope, password);
+  const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.lbbackup`;
+  return new File([JSON.stringify(encrypted, null, 2)], filename, { type: 'application/octet-stream' });
 }
 
 // Call this directly from a fresh user click. Do not await database work before navigator.share().

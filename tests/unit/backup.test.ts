@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateBackup, validateCheckpointSnapshot } from '../../src/services/backup';
+import { validateBackup, validateCheckpointSnapshot, encryptBackupEnvelope, decryptBackupEnvelope, isEncryptedBackup } from '../../src/services/backup';
 
 const names = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','backupHistory','schemaMetadata'];
 async function makeBackup(data: Record<string, any[]> = Object.fromEntries(names.map(name => [name, []]))) {
@@ -13,6 +13,29 @@ async function makeBackup(data: Record<string, any[]> = Object.fromEntries(names
 describe('backup validation', () => {
   it('accepts a complete backup with a valid checksum', async () => {
     await expect(validateBackup(await makeBackup())).resolves.toMatchObject({ format: 'life-balance-backup', version: 1 });
+  });
+
+  describe('encrypted backups', () => {
+    it('encrypts backup data and decrypts it with the correct password', async () => {
+      const plaintext = await makeBackup();
+      const encrypted = await encryptBackupEnvelope(plaintext, 'correct horse 2027');
+
+      expect(isEncryptedBackup(encrypted)).toBe(true);
+      expect(JSON.stringify(encrypted)).not.toContain('goals');
+      await expect(decryptBackupEnvelope(encrypted, 'correct horse 2027')).resolves.toMatchObject({
+        format: 'life-balance-backup',
+        version: 1,
+      });
+    });
+
+    it('rejects an incorrect password', async () => {
+      const plaintext = await makeBackup();
+      const encrypted = await encryptBackupEnvelope(plaintext, 'correct horse 2027');
+
+      await expect(decryptBackupEnvelope(encrypted, 'wrong horse 2027')).rejects.toThrow(
+        'Неправильний пароль або пошкоджена резервна копія.',
+      );
+    });
   });
   it('rejects a missing table', async () => {
     const backup = await makeBackup();

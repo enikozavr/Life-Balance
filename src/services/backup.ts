@@ -1,4 +1,5 @@
 import { db, newId } from '../database/db';
+import { migrateLegacyWheelAssessment } from './wheelMetrics';
 
 const tableNames = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','backupHistory','schemaMetadata'] as const;
 type TableName = typeof tableNames[number];
@@ -380,7 +381,7 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
     }
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
-      const rows = verified.data[name];
+      const rows = name === 'wheelAssessments' ? verified.data[name].map(migrateLegacyWheelAssessment) : verified.data[name];
       if (rows.length) await (db as any)[name].bulkPut(rows);
     }
   });
@@ -415,7 +416,7 @@ export async function restoreLatestCheckpoint() {
   await db.transaction('rw', tables as any, async () => {
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
-      const rows = snapshot[name] as any[];
+      const rows = name === 'wheelAssessments' ? (snapshot[name] as any[]).map(migrateLegacyWheelAssessment) : snapshot[name] as any[];
       await (db as any)[name].clear();
       if (rows.length) await (db as any)[name].bulkPut(rows);
     }

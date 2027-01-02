@@ -4,7 +4,7 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   test.setTimeout(60000);
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => console.log('[browser pageerror]', error.stack ?? error.message));
-  page.on('console', message => { if (message.type() === 'error') console.log('[browser console error]', message.text()); });
+  page.on('console', message => console.log(`[browser console ${message.type()}]`, message.text()));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Почни з розуміння себе.' })).toBeVisible();
 
@@ -25,6 +25,8 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await expect(page.getByLabel('Власний колір сфери')).toBeVisible();
   await page.getByRole('button', { name: 'Колір #F2A541' }).click();
   await page.getByRole('button', { name: 'Зберегти' }).click();
+  await page.waitForTimeout(500);
+  console.log('[category save status]', await page.getByRole('status').textContent().catch(() => 'no status'));
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('button', { name: 'Головна' }).click();
   await expect(page.locator('.category-row-inline').first().locator('.category-meter')).toBeVisible();

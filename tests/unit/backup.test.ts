@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateBackup } from '../../src/services/backup';
+import { validateBackup, validateCheckpointSnapshot } from '../../src/services/backup';
 
 const names = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','backupHistory','schemaMetadata'];
 async function makeBackup(data: Record<string, any[]> = Object.fromEntries(names.map(name => [name, []]))) {
@@ -38,5 +38,25 @@ describe('backup validation', () => {
     const backup = await makeBackup();
     backup.createdAt = 'not-a-date';
     await expect(validateBackup(backup)).rejects.toThrow('Некоректна дата створення резервної копії.');
+  });
+});
+
+describe('restore checkpoint validation', () => {
+  const emptySnapshot = () => Object.fromEntries(names.filter(name => name !== 'backupHistory').map(name => [name, []]));
+  it('accepts a structurally valid checkpoint', async () => {
+    await expect(validateCheckpointSnapshot(emptySnapshot())).resolves.toBeTruthy();
+  });
+  it('rejects a checkpoint with a missing table', async () => {
+    const snapshot = emptySnapshot();
+    delete snapshot.habits;
+    await expect(validateCheckpointSnapshot(snapshot)).rejects.toThrow('Контрольна копія пошкоджена: habits.');
+  });
+  it('rejects duplicate primary keys in a checkpoint', async () => {
+    const snapshot = emptySnapshot();
+    snapshot.goals = [{ id: 'duplicate' }, { id: 'duplicate' }];
+    await expect(validateCheckpointSnapshot(snapshot)).rejects.toThrow('некоректні записи в goals');
+  });
+  it('rejects a checkpoint with a mismatched checksum', async () => {
+    await expect(validateCheckpointSnapshot(emptySnapshot(), 'invalid')).rejects.toThrow('контрольна сума не збігається');
   });
 });

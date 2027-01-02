@@ -1166,3 +1166,9 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .activity-calendar-legend{gap:7px 9px}
  .activity-calendar-legend span{font-size:8px}
 }
+
+.storage-status-card{display:grid;gap:12px;margin:16px 0}
+.storage-status-card h3{margin:0 0 5px}
+.storage-status-card p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.45}
+.storage-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--border);font-size:.9rem}
+.storage-status-row strong{font-variant-numeric:tabular-nums}

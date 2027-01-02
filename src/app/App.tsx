@@ -38,7 +38,8 @@ function buildActivityCalendar(month:string,habits:Habit[],completions:HabitComp
   const completedGoals=events.filter(item=>item.kind==='status-change'&&item.newStatus==='completed').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
   days.push({date:key,day,inMonth:true,scheduled:scheduled.length,doneHabits,missedHabits,pendingHabits,goalCheckins,goalUpdates,completedGoals});
  }
- return Array.from({length:offset},()=>({date:'',day:0,inMonth:false,scheduled:0,doneHabits:[],missedHabits:[],pendingHabits:[],goalCheckins:[],goalUpdates:[],completedGoals:[]})).concat(days);
+ const emptyDays:ActivityCalendarDay[]=Array.from({length:offset},()=>({date:'',day:0,inMonth:false,scheduled:0,doneHabits:[],missedHabits:[],pendingHabits:[],goalCheckins:[],goalUpdates:[],completedGoals:[]}));
+ return emptyDays.concat(days);
 }
 function buildHabitCalendar(habit:Habit,completions:HabitCompletion[],month:string):HabitCalendarDay[]{
  const [year,monthNumber]=month.split('-').map(Number);

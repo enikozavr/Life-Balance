@@ -43,3 +43,81 @@ test('creates a checkpoint before import and restores the previous data', async 
   await expect(page.getByText('Здоров’я і фізичний стан', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Тестова сфера', { exact: true })).toHaveCount(0);
 });
+
+
+test('merge import keeps existing categories and adds imported categories', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'life-balance-merge-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(makeBackup()),
+  });
+  await expect(page.getByRole('heading', { name: 'Відновлення даних' })).toBeVisible();
+  await page.locator('select').last().selectOption('merge');
+  await page.getByRole('button', { name: 'Підтвердити' }).click();
+  await expect(page.getByRole('status')).toContainText('Дані відновлено.');
+  await expect(page.getByText('Тестова сфера', { exact: true })).toBeVisible();
+  await expect(page.getByText('Здоров’я і фізичний стан', { exact: true })).toBeVisible();
+});
+
+test('rejects a corrupted backup without changing existing data', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Цілі', exact: true }).click();
+  await page.getByRole('button', { name: 'Додати ціль' }).click();
+  await page.getByLabel('Назва цілі').fill('Залишити на місці');
+  await page.getByRole('button', { name: 'Зберегти ціль' }).click();
+
+  const corrupted = JSON.parse(makeBackup());
+  corrupted.data.categories[0].name = 'Підмінена сфера';
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'corrupted-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(corrupted)),
+  });
+
+  await expect(page.getByRole('status')).toContainText('Контрольна сума не збігається.');
+  await expect(page.getByRole('heading', { name: 'Відновлення даних' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Цілі', exact: true }).click();
+  await expect(page.locator('.goal-title-toggle', { hasText: 'Залишити на місці' })).toBeVisible();
+  await expect(page.getByText('Підмінена сфера', { exact: true })).toHaveCount(0);
+});
+
+test('exports a complete backup through the native share-sheet integration', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data: ShareData) => {
+        const file = data.files?.[0];
+        (window as any).__sharedBackup = file
+          ? { name: file.name, content: await file.text() }
+          : null;
+      },
+    });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
+  await expect(page.getByRole('status')).toContainText('Резервну копію створено.');
+  const shared = await page.evaluate(() => (window as any).__sharedBackup);
+  expect(shared.name).toMatch(/^life-balance-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  const backup = JSON.parse(shared.content);
+  expect(backup).toMatchObject({ format: 'life-balance-backup', version: 1 });
+  expect(backup.checksum).toMatch(/^[a-f0-9]{64}$/);
+  expect(backup.data.categories.length).toBeGreaterThan(0);
+});
+
+test('falls back to a JSON download when native file sharing is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: undefined });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+});

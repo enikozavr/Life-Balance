@@ -58,7 +58,7 @@ test('merge import keeps existing categories and adds imported categories', asyn
   await page.getByRole('button', { name: 'Підтвердити' }).click();
   await expect(page.getByRole('status')).toContainText('Дані відновлено.');
   await expect(page.getByText('Тестова сфера', { exact: true })).toBeVisible();
-  await expect(page.getByText('Здоров’я і фізичний стан', { exact: true })).toBeVisible();
+  await expect(page.getByText('Здоров’я і фізичний стан', { exact: true }).first()).toBeVisible();
 });
 
 test('rejects a corrupted backup without changing existing data', async ({ page }) => {

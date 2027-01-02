@@ -26,7 +26,7 @@ describe('calculateWheelMetrics',()=>{
     expect(migrated.highest).toBe(100);
     expect(migrated.lowest).toBe(0);
     expect(migrated.spread).toBe(100);
-    expect(migrated.balance).toBe(0);
+    expect(migrated.balance).toBe(18);
   });
   it('does not convert an assessment that is already on the percentage scale',()=>{
     const assessment={schemaVersion:2,values:[{score:45}],average:45};

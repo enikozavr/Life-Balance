@@ -112,6 +112,22 @@ test('exports a complete backup through the native share-sheet integration', asy
   expect(backup.data.categories.length).toBeGreaterThan(0);
 });
 
+test('keeps the prepared backup available when the user cancels the iOS share sheet', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async () => { throw new DOMException('Share cancelled', 'AbortError'); },
+    });
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await page.getByRole('button', { name: 'Зберегти файл' }).click();
+  await expect(page.getByRole('status')).toContainText('Збереження скасовано.');
+  await expect(page.getByRole('button', { name: 'Зберегти файл' })).toBeVisible();
+});
+
 test('falls back to a JSON download when native file sharing is unavailable', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });

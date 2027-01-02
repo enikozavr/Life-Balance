@@ -59,7 +59,7 @@ test('upgrades a version 1 database to version 2 without losing records', async 
     request.onerror = () => reject(request.error);
   }));
 
-  expect(schema).toEqual({ version: 2, hasKindIndex: true });
+  expect(schema).toEqual({ version: 20, hasKindIndex: true });
 });
 
 

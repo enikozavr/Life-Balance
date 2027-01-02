@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('upgrades a version 1 database to version 2 without losing records', async ({ page }) => {
+test('upgrades a version 1 database to version 3 and migrates legacy wheel scores', async ({ page }) => {
   await page.addInitScript(async () => {
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open('life-balance', 1);
@@ -27,6 +27,17 @@ test('upgrades a version 1 database to version 2 without losing records', async 
           }
           if (name === 'habitCompletions') store.createIndex('[habitId+localDate]', ['habitId', 'localDate'], { unique: true });
         }
+        request.transaction!.objectStore('wheelAssessments').add({
+          id: 'legacy-assessment',
+          assessedAt: '2027-01-01T10:00:00.000Z',
+          values: [{ categoryId: 'migration-category', categoryName: 'Міграційна сфера', score: 5, comment: '' }],
+          average: 5,
+          balance: 100,
+          highest: 5,
+          lowest: 5,
+          spread: 0,
+          schemaVersion: 1,
+        });
         request.transaction!.objectStore('categories').add({
           id: 'migration-category',
           name: 'Міграційна сфера',
@@ -59,7 +70,22 @@ test('upgrades a version 1 database to version 2 without losing records', async 
     request.onerror = () => reject(request.error);
   }));
 
-  expect(schema).toEqual({ version: 20, hasKindIndex: true });
+  expect(schema).toEqual({ version: 30, hasKindIndex: true });
+
+  const migratedAssessment = await page.evaluate(async () => new Promise<any>((resolve, reject) => {
+    const request = indexedDB.open('life-balance');
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction('wheelAssessments', 'readonly');
+      const get = transaction.objectStore('wheelAssessments').get('legacy-assessment');
+      get.onsuccess = () => { resolve(get.result); database.close(); };
+      get.onerror = () => reject(get.error);
+    };
+    request.onerror = () => reject(request.error);
+  }));
+  expect(migratedAssessment.schemaVersion).toBe(2);
+  expect(migratedAssessment.values[0].score).toBe(44.44);
+  expect(migratedAssessment.average).toBe(44.44);
 });
 
 

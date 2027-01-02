@@ -23,7 +23,7 @@ test('shows analytics sections and period controls without sample data', async (
 
 test('records goal completion in analytics history', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Цілі' }).click();
+  await page.getByRole('button', { name: 'Цілі', exact: true }).click();
   await page.getByRole('button', { name: /Додати ціль/ }).click();
   await page.getByLabel('Назва цілі').fill('E2E completion goal');
   await page.getByRole('button', { name: 'Зберегти ціль' }).click();

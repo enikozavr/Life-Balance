@@ -22,8 +22,12 @@ export function habitStats(habit: Habit, completions: HabitCompletion[], today =
   let scheduled = 0, done = 0, streak = 0, longest = 0, run = 0;
   for (const cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
     if (!isHabitScheduled(habit, cursor)) continue;
+    const dateKey = localDateKey(cursor);
+    const completed = byDate.get(dateKey) === true;
+    // An unfinished habit scheduled for today is still pending, not a miss.
+    if (dateKey === localDateKey(today) && !completed) continue;
     scheduled++;
-    if (byDate.get(localDateKey(cursor)) === true) { done++; run++; longest = Math.max(longest, run); } else run = 0;
+    if (completed) { done++; run++; longest = Math.max(longest, run); } else run = 0;
   }
   const todayKey = localDateKey(today);
   for (const cursor = new Date(end); cursor >= start; cursor.setDate(cursor.getDate() - 1)) {

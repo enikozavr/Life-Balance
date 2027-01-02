@@ -411,3 +411,56 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .primary{background:linear-gradient(135deg,var(--accent-strong),var(--accent));box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 22%,transparent)}
 .primary:disabled{opacity:.5}
 .bottom-nav button.active{color:var(--accent-strong)!important}
+
+
+/* Life-area colors and compact dashboard comparison rows */
+.category-row-inline{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+ align-items:center;
+ gap:14px;
+ padding:12px 3px;
+}
+.category-row-inline .category-name{
+ display:block;
+ min-width:0;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ font-size:12px;
+ font-weight:580;
+}
+.category-meter-wrap{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 34px;
+ align-items:center;
+ gap:9px;
+ min-width:0;
+}
+.category-meter-wrap .category-meter{height:10px}
+.category-meter-wrap>b{
+ color:var(--text);
+ text-align:right;
+ font-size:11px;
+ font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.settings-category-name{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px;font-weight:580}
+.settings-category-name .dot{width:11px;height:11px;flex:none;border-radius:50%}
+.category-editor-modal{display:grid;gap:17px}
+.category-editor-modal .goal-field{display:grid;gap:7px}
+.category-editor-modal .goal-field input{width:100%;min-height:46px;font-size:16px!important}
+.category-color-field{display:grid;gap:12px}
+.category-color-field>strong{font-size:13px}
+.category-color-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.category-color-options button{width:38px;height:38px;justify-self:center;display:grid;place-items:center;padding:4px;border:2px solid transparent;border-radius:50%;background:transparent}
+.category-color-options button span{width:26px;height:26px;border-radius:50%;background:var(--category-swatch);box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 2px 6px rgba(0,0,0,.15)}
+.category-color-options button.selected{border-color:var(--accent-strong);box-shadow:0 0 0 2px var(--tint)}
+.custom-category-color{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}
+.custom-category-color input{width:48px;height:38px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+@media(max-width:390px){
+ .category-row-inline{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:10px}
+ .category-row-inline .category-name{font-size:11px}
+ .category-meter-wrap{grid-template-columns:minmax(0,1fr) 30px;gap:6px}
+ .category-color-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

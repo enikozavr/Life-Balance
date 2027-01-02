@@ -18,6 +18,24 @@ export interface EncryptedBackupEnvelope {
 }
 
 const encryptedIterations = 310_000;
+const automaticBackupDatabaseName = 'life-balance-auto-backup';
+const automaticBackupStoreName = 'credentials';
+const automaticBackupCredentialId = 'daily';
+
+interface AutomaticBackupCredential {
+  id: typeof automaticBackupCredentialId;
+  key: CryptoKey;
+  salt: string;
+  iterations: number;
+  lastBackupDate?: string;
+  attemptDate?: string;
+  attemptAt?: number;
+}
+
+export interface AutomaticBackupStatus {
+  enabled: boolean;
+  lastBackupDate: string | null;
+}
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -30,7 +48,12 @@ function base64ToBytes(value: string): Uint8Array {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-async function deriveBackupKey(password: string, salt: Uint8Array, iterations = encryptedIterations): Promise<CryptoKey> {
+async function deriveBackupKey(
+  password: string,
+  salt: Uint8Array,
+  iterations = encryptedIterations,
+  usages: KeyUsage[] = ['encrypt', 'decrypt'],
+): Promise<CryptoKey> {
   const passwordBytes = new TextEncoder().encode(password);
   const keyMaterial = await crypto.subtle.importKey('raw', passwordBytes, 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
@@ -38,7 +61,7 @@ async function deriveBackupKey(password: string, salt: Uint8Array, iterations = 
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
     false,
-    ['encrypt', 'decrypt'],
+    usages,
   );
 }
 
@@ -112,6 +135,106 @@ export async function decryptBackupEnvelope(input: unknown, password: string): P
   }
 }
 
+function openAutomaticBackupDatabase(): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') throw new Error('Автоматичне резервне копіювання недоступне в цьому браузері.');
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(automaticBackupDatabaseName, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(automaticBackupStoreName, { keyPath: 'id' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Не вдалося відкрити сховище ключа резервної копії.'));
+  });
+}
+
+async function getAutomaticBackupCredential(): Promise<AutomaticBackupCredential | null> {
+  const database = await openAutomaticBackupDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(automaticBackupStoreName, 'readonly');
+    const request = transaction.objectStore(automaticBackupStoreName).get(automaticBackupCredentialId);
+    request.onsuccess = () => resolve((request.result as AutomaticBackupCredential | undefined) ?? null);
+    request.onerror = () => reject(request.error ?? new Error('Не вдалося прочитати налаштування автоматичного резервування.'));
+    transaction.oncomplete = () => database.close();
+    transaction.onerror = () => reject(transaction.error ?? new Error('Не вдалося прочитати налаштування автоматичного резервування.'));
+  });
+}
+
+async function updateAutomaticBackupCredential(update: (credential: AutomaticBackupCredential) => AutomaticBackupCredential): Promise<void> {
+  const database = await openAutomaticBackupDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(automaticBackupStoreName, 'readwrite');
+    const store = transaction.objectStore(automaticBackupStoreName);
+    const request = store.get(automaticBackupCredentialId);
+    request.onsuccess = () => {
+      if (!request.result) {
+        transaction.abort();
+        reject(new Error('Автоматичне резервне копіювання не налаштовано.'));
+        return;
+      }
+      store.put(update(request.result as AutomaticBackupCredential));
+    };
+    request.onerror = () => reject(request.error ?? new Error('Не вдалося оновити налаштування автоматичного резервування.'));
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error('Не вдалося оновити налаштування автоматичного резервування.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Оновлення налаштувань автоматичного резервування скасовано.'));
+  }).finally(() => database.close());
+}
+
+export async function getAutomaticBackupStatus(): Promise<AutomaticBackupStatus> {
+  const credential = await getAutomaticBackupCredential();
+  return { enabled: !!credential, lastBackupDate: credential?.lastBackupDate ?? null };
+}
+
+export async function configureAutomaticBackups(password: string): Promise<void> {
+  if (password.length < 12) throw new Error('Пароль має містити щонайменше 12 символів.');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveBackupKey(password, salt, encryptedIterations, ['encrypt']);
+  const database = await openAutomaticBackupDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(automaticBackupStoreName, 'readwrite');
+    transaction.objectStore(automaticBackupStoreName).put({
+      id: automaticBackupCredentialId,
+      key,
+      salt: bytesToBase64(salt),
+      iterations: encryptedIterations,
+    } satisfies AutomaticBackupCredential);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error('Не вдалося зберегти ключ резервного копіювання.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Збереження ключа резервного копіювання скасовано.'));
+  }).finally(() => database.close());
+}
+
+export async function disableAutomaticBackups(): Promise<void> {
+  const database = await openAutomaticBackupDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(automaticBackupStoreName, 'readwrite');
+    transaction.objectStore(automaticBackupStoreName).delete(automaticBackupCredentialId);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error('Не вдалося вимкнути автоматичне резервне копіювання.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Вимкнення автоматичного резервного копіювання скасовано.'));
+  }).finally(() => database.close());
+}
+
+async function claimAutomaticBackup(date: string): Promise<number | null> {
+  const database = await openAutomaticBackupDatabase();
+  return new Promise<number | null>((resolve, reject) => {
+    let claimedAt: number | null = null;
+    const transaction = database.transaction(automaticBackupStoreName, 'readwrite');
+    const store = transaction.objectStore(automaticBackupStoreName);
+    const request = store.get(automaticBackupCredentialId);
+    request.onsuccess = () => {
+      const credential = request.result as AutomaticBackupCredential | undefined;
+      if (!credential || credential.lastBackupDate === date) return;
+      const now = Date.now();
+      if (credential.attemptDate === date && now - (credential.attemptAt ?? 0) < 10 * 60 * 1000) return;
+      claimedAt = now;
+      store.put({ ...credential, attemptDate: date, attemptAt: now });
+    };
+    request.onerror = () => reject(request.error ?? new Error('Не вдалося перевірити розклад резервного копіювання.'));
+    transaction.oncomplete = () => resolve(claimedAt);
+    transaction.onerror = () => reject(transaction.error ?? new Error('Не вдалося підготувати автоматичну резервну копію.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('Підготовку автоматичної резервної копії скасовано.'));
+  }).finally(() => database.close());
+}
+
 async function digest(value: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const hash = await crypto.subtle.digest('SHA-256', bytes);
@@ -135,6 +258,62 @@ export async function prepareBackupFile(password: string): Promise<File> {
   const encrypted = await encryptBackupEnvelope(envelope, password);
   const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.lbbackup`;
   return new File([JSON.stringify(encrypted, null, 2)], filename, { type: 'application/octet-stream' });
+}
+
+async function prepareAutomaticBackupFile(credential: AutomaticBackupCredential): Promise<File> {
+  const payload = { format: 'life-balance-backup' as const, version: 1 as const, createdAt: new Date().toISOString(), data: await snapshot() };
+  const envelope: BackupEnvelope = { ...payload, checksum: await digest(payload) };
+  const salt = base64ToBytes(credential.salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plaintext = new TextEncoder().encode(JSON.stringify(envelope));
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, credential.key, plaintext);
+  const encryptedEnvelope: EncryptedBackupEnvelope = {
+    format: 'life-balance-backup-encrypted',
+    version: 1,
+    createdAt: envelope.createdAt,
+    kdf: 'PBKDF2',
+    hash: 'SHA-256',
+    cipher: 'AES-GCM',
+    iterations: credential.iterations,
+    salt: bytesToBase64(salt),
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(new Uint8Array(encrypted)),
+  };
+  const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.lbbackup`;
+  return new File([JSON.stringify(encryptedEnvelope, null, 2)], filename, { type: 'application/octet-stream' });
+}
+
+function downloadAutomaticBackupFile(file: File): void {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function runAutomaticBackupIfDue(): Promise<boolean> {
+  const date = new Date().toISOString().slice(0, 10);
+  const claimedAt = await claimAutomaticBackup(date);
+  if (claimedAt === null) return false;
+  try {
+    const credential = await getAutomaticBackupCredential();
+    if (!credential) throw new Error('Автоматичне резервне копіювання не налаштовано.');
+    const file = await prepareAutomaticBackupFile(credential);
+    downloadAutomaticBackupFile(file);
+    await updateAutomaticBackupCredential(current => ({
+      ...current,
+      lastBackupDate: date,
+      attemptDate: undefined,
+      attemptAt: undefined,
+    }));
+    return true;
+  } catch (error) {
+    await updateAutomaticBackupCredential(current => current.attemptAt === claimedAt
+      ? { ...current, attemptDate: undefined, attemptAt: undefined }
+      : current);
+    throw error;
+  }
 }
 
 // Call this directly from a fresh user click. Do not await database work before navigator.share().

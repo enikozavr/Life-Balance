@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { decryptBackupEnvelope } from '../../src/services/backup';
 
@@ -159,4 +160,62 @@ test('falls back to an encrypted backup download when native file sharing is una
   await page.getByRole('button', { name: 'Зберегти файл' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.lbbackup$/);
+});
+
+test('enables automatic daily backups and downloads an encrypted file', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.getByRole('button', { name: 'Увімкнути щоденне копіювання' }).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(exportPassword);
+  await page.getByLabel('Підтвердження пароля').fill(exportPassword);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Увімкнути', exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.lbbackup$/);
+
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const encrypted = JSON.parse(await readFile(path!, 'utf8'));
+  expect(encrypted.format).toBe('life-balance-backup-encrypted');
+  const backup = await decryptBackupEnvelope(encrypted, exportPassword);
+  expect(backup.data.categories.length).toBeGreaterThan(0);
+
+  const storedCredential = await page.evaluate(() => new Promise<{
+    extractable: boolean;
+    keyUsages: string[];
+    passwordStored: boolean;
+    lastBackupDate: string | null;
+  }>((resolve, reject) => {
+    const request = indexedDB.open('life-balance-auto-backup');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const database = request.result;
+      const transaction = database.transaction('credentials', 'readonly');
+      const get = transaction.objectStore('credentials').get('daily');
+      let credential: { key: CryptoKey; password?: string; lastBackupDate?: string } | undefined;
+      get.onsuccess = () => { credential = get.result; };
+      transaction.oncomplete = () => {
+        database.close();
+        if (!credential) {
+          reject(new Error('Automatic backup key was not persisted.'));
+          return;
+        }
+        resolve({
+          extractable: credential.key.extractable,
+          keyUsages: credential.key.usages,
+          passwordStored: typeof credential.password === 'string',
+          lastBackupDate: credential.lastBackupDate ?? null,
+        });
+      };
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }));
+  expect(storedCredential).toEqual({
+    extractable: false,
+    keyUsages: ['encrypt'],
+    passwordStored: false,
+    lastBackupDate: expect.any(String),
+  });
+  await expect(page.getByText(/Увімкнено · остання копія/)).toBeVisible();
 });

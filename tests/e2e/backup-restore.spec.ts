@@ -40,6 +40,6 @@ test('creates a checkpoint before import and restores the previous data', async 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Відновити контрольну копію перед імпортом' }).click();
   await expect(page.getByRole('status')).toContainText('Контрольну копію відновлено.');
-  await expect(page.getByText('Здоров’я і фізичний стан', { exact: true })).toBeVisible();
+  await expect(page.getByText('Здоров’я і фізичний стан', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Тестова сфера', { exact: true })).toHaveCount(0);
 });

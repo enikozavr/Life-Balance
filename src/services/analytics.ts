@@ -25,9 +25,9 @@ export function filterAssessmentsInRange(assessments:WheelAssessment[],start:Dat
   const from=localDateKey(start),to=localDateKey(end);
   return assessments.filter(item=>{const key=localDateKey(new Date(item.assessedAt));return key>=from&&key<=to;}).slice().sort((a,b)=>a.assessedAt.localeCompare(b.assessedAt));
 }
-export function habitOverviewRange(habits:Habit[],completions:HabitCompletion[],start:Date|null,endDate=new Date()){
+export function habitOverviewRange(habits:Habit[],completions:HabitCompletion[],start:Date|null,endDate=new Date(),todayDate=new Date()){
   const active=habits.filter(habit=>habit.active);
-  const todayKey=localDateKey(endDate);
+  const todayKey=localDateKey(todayDate);
   const completedKeys=new Set(completions.filter(item=>item.completed).map(item=>`${item.habitId}|${item.localDate}`));
   let scheduled=0,done=0,pendingToday=0;
   for(const habit of active){
@@ -47,7 +47,7 @@ export function habitOverviewRange(habits:Habit[],completions:HabitCompletion[],
   return {activeCount:active.length,scheduled,done,missed:scheduled-done,pendingToday,rate:scheduled?Math.round(done/scheduled*100):0};
 }
 export function habitOverview(habits: Habit[], completions: HabitCompletion[], now = new Date(), period: AnalyticsPeriod = 'all') {
-  return habitOverviewRange(habits,completions,periodStart(period,now),now);
+  return habitOverviewRange(habits,completions,periodStart(period,now),now,now);
 }
 export function habitBreakdown(habits:Habit[],completions:HabitCompletion[],period:AnalyticsPeriod='all',now=new Date()){
   const start=periodStart(period,now),todayKey=localDateKey(now);

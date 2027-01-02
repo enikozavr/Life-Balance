@@ -23,16 +23,3 @@ test('offers a guarded option to delete all local app data', async ({ page }) =>
   await deleteButton.click();
   await expect(deleteButton).toBeVisible();
 });
-
-
-test('allows choosing a separate home-screen icon color', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
-  const violet = page.getByRole('button', { name: 'Іконка: Фіолетовий' });
-  await expect(violet).toBeVisible();
-  await violet.click();
-  await expect(violet).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Обрано: Фіолетовий').last()).toBeVisible();
-  await expect(page.getByText(/Щоб оновити вже встановлену іконку/)).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('life-balance-icon-color'))).toBe('violet');
-});

@@ -614,3 +614,72 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .category-bar-button .category-meter-wrap{min-height:42px}
  .goal-card .goal-chart svg{width:100%}
 }
+
+
+/* Refined dashboard metric cards and consistent goal actions */
+.metrics{gap:8px}
+.metrics .metric-card,
+.metrics .metric-card-button{
+ min-height:112px;
+ padding:19px 18px;
+ border-radius:14px;
+}
+.metrics .metric-card{
+ position:relative;
+ overflow:hidden;
+ background:var(--card);
+ border:1px solid var(--line);
+ box-shadow:var(--shadow);
+ backdrop-filter:blur(16px);
+}
+.metrics .metric-card span,
+.metrics .metric-card-button span{font-size:12px;letter-spacing:.05px}
+.metrics .metric-card strong,
+.metrics .metric-card-button strong{font-size:32px;margin-top:9px}
+.metrics .metric-card-button{
+ border-radius:14px;
+ text-align:left;
+ background:var(--card);
+ border:1px solid var(--line);
+ box-shadow:var(--shadow);
+ backdrop-filter:blur(16px);
+ transition:transform .16s ease,border-color .16s ease;
+}
+.metrics .metric-card-button:active{transform:scale(.985)}
+.metrics .balance-metric{padding-bottom:25px}
+.metric-progress-track{
+ position:absolute;
+ left:18px;
+ right:18px;
+ bottom:12px;
+ height:5px;
+ overflow:hidden;
+ border-radius:3px;
+ background:var(--tint);
+}
+.metric-progress-track span{
+ display:block;
+ height:100%;
+ border-radius:inherit;
+ background:var(--accent);
+ transition:width .5s ease;
+}
+.goal-checkin-button{
+ min-height:38px!important;
+ padding:9px 13px!important;
+ border-radius:11px!important;
+ font-size:12px!important;
+ font-weight:650!important;
+ box-shadow:none!important;
+}
+.goal-card .goal-compact-header .goal-checkin-button{margin:0;flex:none}
+.goal-card .goal-daily-footer .goal-checkin-button{margin:0}
+.goal-card .goal-compact-header .goal-checkin-button:disabled,
+.goal-card .goal-daily-footer .goal-checkin-button:disabled{opacity:.42}
+@media(max-width:390px){
+ .metrics{gap:7px}
+ .metrics .metric-card,.metrics .metric-card-button{min-height:105px;padding:16px 14px;border-radius:13px}
+ .metric-progress-track{left:14px;right:14px;bottom:10px}
+ .goal-checkin-button{padding:8px 10px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){.metric-progress-track span,.metrics .metric-card-button{transition:none}}

@@ -100,8 +100,10 @@ test('exports a complete backup through the native share-sheet integration', asy
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
-  await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
-  await expect(page.getByRole('status')).toContainText('Резервну копію створено.');
+  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await expect(page.getByRole('button', { name: 'Зберегти файл' })).toBeVisible();
+  await page.getByRole('button', { name: 'Зберегти файл' }).click();
+  await expect(page.getByRole('status')).toContainText('Резервну копію передано в меню поширення.');
   const shared = await page.evaluate(() => (window as any).__sharedBackup);
   expect(shared.name).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(shared.content);
@@ -118,7 +120,8 @@ test('falls back to a JSON download when native file sharing is unavailable', as
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
+  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await page.getByRole('button', { name: 'Зберегти файл' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
 });

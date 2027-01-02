@@ -1578,9 +1578,3 @@ button:not(:disabled):active{transform:scale(.985);filter:brightness(.98)}
  .category-bar-button .category-meter-wrap>b{font-size:13px;right:34px}
 }
 
-
-/* Home-screen icon color picker */
-.home-icon-picker{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.home-icon-picker h3{margin:0}
-.home-icon-picker>p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-.home-icon-picker .icon-install-note{padding:10px 12px;border-radius:12px;background:var(--tint);font-size:12px}

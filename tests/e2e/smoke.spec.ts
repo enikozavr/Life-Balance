@@ -31,7 +31,7 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await page.getByRole('button', { name: 'Головна' }).click();
   await expect(page.locator('.category-row-inline').first().locator('.category-meter')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Цілі' }).click();
+  await page.getByRole('button', { name: 'Цілі', exact: true }).click();
   await page.getByRole('button', { name: 'Додати ціль' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByLabel('Назва цілі').fill('Тестова ціль на кілька днів');
@@ -46,6 +46,6 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await page.getByRole('button', { name: 'Виконано сьогодні' }).click();
   await expect(page.locator('.goal-compact-header').getByRole('button', { name: 'Виконано' })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Цілі' }).click();
+  await page.getByRole('button', { name: 'Цілі', exact: true }).click();
   await expect(page.locator('.goal-compact-header').getByRole('button', { name: 'Виконано' })).toBeVisible();
 });

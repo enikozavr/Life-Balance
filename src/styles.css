@@ -1526,9 +1526,12 @@ button:not(:disabled):active{transform:scale(.985);filter:brightness(.98)}
  font-size:11px;
  line-height:1.4;
 }
-.analytics-warning,
-.analytics-insight-item{
+.analytics-warning{
  font-size:14px;
+ line-height:1.5;
+}
+.analytics-insight-item{
+ font-size:15px;
  line-height:1.5;
 }
 .habit-analytics-heading strong,

@@ -884,3 +884,89 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .habit-editor-modal .weekday-picker input{width:17px;height:17px;accent-color:var(--accent)}
 .habit-editor-modal .goal-field textarea{min-height:72px}
 @media(max-width:390px){.habit-editor-modal{padding:18px}}
+
+
+/* Monthly habit history calendar */
+.habit-data-card{display:flex;flex-direction:column;gap:10px}
+.habit-description{margin:-3px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.habit-stats-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;color:var(--muted);font-size:12px}
+.habit-stats-line strong{color:var(--text);font-variant-numeric:tabular-nums}
+.habit-history-toggle{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ width:100%;
+ min-height:42px;
+ padding:9px 12px;
+ border:1px solid var(--line);
+ border-radius:12px;
+ background:var(--card);
+ color:var(--text);
+ font-size:12px;
+ font-weight:650;
+}
+.habit-history-toggle svg:last-child{margin-left:auto;width:16px;height:16px;opacity:.65;transition:transform .18s ease}
+.habit-history-toggle svg:last-child.is-open{transform:rotate(180deg)}
+.habit-calendar{
+ padding:13px 11px 11px;
+ border:1px solid var(--line);
+ border-radius:15px;
+ background:var(--surface,var(--card));
+ animation:category-detail-in .18s ease both;
+}
+.habit-calendar-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.habit-calendar-header h4{margin:0;text-transform:capitalize;font-size:14px;font-weight:700}
+.habit-calendar-header button{
+ display:grid;
+ place-items:center;
+ width:34px;
+ height:34px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:var(--card);
+ color:var(--text);
+}
+.habit-calendar-header button:disabled{opacity:.3}
+.habit-calendar-weekdays,.habit-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.habit-calendar-weekdays{margin-bottom:6px}
+.habit-calendar-weekdays span{text-align:center;color:var(--muted);font-size:10px;font-weight:650}
+.habit-calendar-cell{display:grid;place-items:center;min-width:0;aspect-ratio:1}
+.habit-day{
+ position:relative;
+ display:grid;
+ place-items:center;
+ width:100%;
+ max-width:38px;
+ aspect-ratio:1;
+ padding:0;
+ border:1px solid transparent;
+ border-radius:11px;
+ background:transparent;
+ color:var(--muted);
+ font-size:11px;
+ font-weight:600;
+ font-variant-numeric:tabular-nums;
+}
+.habit-day.is-done{background:color-mix(in srgb,#22b86a 22%,var(--card));border-color:color-mix(in srgb,#22b86a 42%,transparent);color:var(--text)}
+.habit-day.is-missed{background:color-mix(in srgb,#e35e68 15%,var(--card));border-color:color-mix(in srgb,#e35e68 28%,transparent);color:var(--text)}
+.habit-day.is-planned{background:color-mix(in srgb,var(--accent) 10%,var(--card));border-color:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
+.habit-day.is-unscheduled{opacity:.28}
+.habit-day.is-today{outline:2px solid var(--accent);outline-offset:1px}
+.habit-day:disabled{cursor:default}
+.habit-calendar-summary{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.habit-calendar-summary strong{color:var(--text);font-variant-numeric:tabular-nums}
+.habit-calendar-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:11px}
+.habit-calendar-legend span{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:10px}
+.habit-calendar-legend i{width:9px;height:9px;border-radius:3px;background:var(--accent)}
+.habit-calendar-legend i.done{background:#22b86a}
+.habit-calendar-legend i.missed{background:#e35e68}
+.habit-calendar-legend i.planned{background:var(--accent)}
+.habit-calendar-hint{margin:9px 0 0;color:var(--muted);font-size:10px;line-height:1.4}
+@media(max-width:390px){
+ .habit-calendar{padding:11px 8px 9px}
+ .habit-calendar-weekdays,.habit-calendar-grid{gap:3px}
+ .habit-day{max-width:35px;border-radius:9px;font-size:10px}
+ .habit-calendar-summary{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.habit-history-toggle svg:last-child,.habit-calendar{transition:none;animation:none}}

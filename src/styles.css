@@ -294,3 +294,15 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .category-meter span{display:block;height:100%;min-width:0;border-radius:inherit;transition:width .55s cubic-bezier(.2,.7,.2,1);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 0 9px color-mix(in srgb,currentColor 18%,transparent)}
 :root[data-theme="dark"] .category-meter{background:rgba(255,255,255,.10);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
 @media(prefers-reduced-motion:reduce){.category-meter span{transition:none}}
+
+/* Compact glass dock and dashboard-only settings access */
+.app-shell{padding-bottom:calc(126px + env(safe-area-inset-bottom))}
+.hero-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hero-top+.hero h2,.hero-top+h2{margin-top:0}
+.hero-settings{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.34);color:var(--text);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+:root[data-theme="dark"] .hero-settings{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}
+.bottom-nav{width:min(560px,calc(100% - 32px));min-height:70px;padding:7px;gap:4px;border-radius:23px}
+.bottom-nav button{min-height:52px;padding:6px 3px;gap:3px;border-radius:16px}
+.bottom-nav button svg{width:19px;height:19px}
+.bottom-nav button span{font-size:9px}
+@media(max-width:380px){.bottom-nav{width:calc(100% - 24px);min-height:66px;padding:6px}.bottom-nav button{min-height:49px}.bottom-nav button span{font-size:8.5px}}

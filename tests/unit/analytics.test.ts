@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitOverview, habitBreakdown, goalOverview, previousPeriodRange, periodStart } from '../../src/services/analytics';
+import { habitOverview, habitOverviewRange, habitBreakdown, goalOverview, previousPeriodRange, periodStart } from '../../src/services/analytics';
 import type { Habit, HabitCompletion, Goal } from '../../src/types/domain';
 
 const dailyHabit:Habit={id:'h1',title:'Daily',description:'',categoryId:null,startDate:'2026-12-01',frequency:'daily',weekdays:[],active:true,reminderTime:null};
@@ -18,6 +18,10 @@ describe('habit analytics',()=>{
  it('does not count an unfinished habit scheduled for today as a miss',()=>{
   const result=habitOverview([dailyHabit],[completion('c1','2027-01-01')],new Date(2027,0,2,12),'week');
   expect(result).toEqual({activeCount:1,scheduled:6,done:1,missed:5,pendingToday:1,rate:17});
+ });
+ it('counts the final day of a previous period as due, not as pending today',()=>{
+  const result=habitOverviewRange([dailyHabit],[],new Date(2026,11,20,12),new Date(2026,11,26,12),new Date(2027,0,2,12));
+  expect(result).toEqual({activeCount:1,scheduled:7,done:0,missed:7,pendingToday:0,rate:0});
  });
  it('counts today only when the habit has actually been completed',()=>{
   const result=habitOverview([dailyHabit],[completion('c1','2027-01-02')],new Date(2027,0,2,12),'week');

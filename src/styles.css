@@ -464,3 +464,66 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .category-meter-wrap{grid-template-columns:minmax(0,1fr) 30px;gap:6px}
  .category-color-options{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+
+/* Unified dashboard category bar: color fill and label share one track */
+.category-row-inline{display:block;padding:8px 0}
+.category-row-inline .category-meter-wrap{
+ position:relative;
+ display:block;
+ min-height:38px;
+ overflow:hidden;
+ border-radius:12px;
+ background:rgba(128,128,128,.13);
+}
+.category-row-inline .category-meter{
+ position:absolute;
+ inset:0;
+ height:100%;
+ border-radius:inherit;
+ background:transparent;
+ box-shadow:none;
+}
+.category-row-inline .category-meter span{
+ display:block;
+ height:100%;
+ min-width:0;
+ border-radius:inherit;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.32);
+}
+.category-row-inline .category-meter-label{
+ position:absolute;
+ z-index:1;
+ left:12px;
+ top:50%;
+ transform:translateY(-50%);
+ max-width:calc(100% - 65px);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ color:var(--text);
+ font-size:12px;
+ font-weight:650;
+ text-shadow:0 1px 2px rgba(255,255,255,.20);
+ pointer-events:none;
+}
+.category-row-inline .category-meter-wrap>b{
+ position:absolute;
+ z-index:1;
+ right:11px;
+ top:50%;
+ transform:translateY(-50%);
+ color:var(--text);
+ font-size:11px;
+ font-weight:750;
+ font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 2px rgba(255,255,255,.22);
+}
+:root[data-theme="dark"] .category-row-inline .category-meter-wrap{background:rgba(255,255,255,.09)}
+:root[data-theme="dark"] .category-row-inline .category-meter-label,
+:root[data-theme="dark"] .category-row-inline .category-meter-wrap>b{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+@media(max-width:390px){
+ .category-row-inline .category-meter-wrap{min-height:36px}
+ .category-row-inline .category-meter-label{left:10px;font-size:11px;max-width:calc(100% - 58px)}
+ .category-row-inline .category-meter-wrap>b{right:9px;font-size:10px}
+}

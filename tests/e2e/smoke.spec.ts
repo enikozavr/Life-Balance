@@ -23,6 +23,7 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await expect(page.getByLabel('Власний колір сфери')).toBeVisible();
   await page.getByRole('button', { name: 'Колір #F2A541' }).click();
   await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   await page.getByRole('button', { name: 'Головна' }).click();
   await expect(page.locator('.category-row-inline').first().locator('.category-meter')).toBeVisible();
 

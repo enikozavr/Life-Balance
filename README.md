@@ -1,40 +1,46 @@
 # Life Balance
 
-**Life Balance** — mobile-first, local-first PWA for personal life management, based on the Wheel of Life framework. Ukrainian interface. The application stores data in the browser's IndexedDB; it does not require an account or a remote application backend.
+**Life Balance** — український застосунок для особистого планування на основі підходу «Колесо життя». Це mobile-first PWA з локальним зберіганням даних.
 
-## Features in this development snapshot
+## Можливості
 
-- Eight configurable life areas and wheel assessments from 1 to 10.
-- Assessment history with average, spread and balance metrics.
-- Goals with progress history.
-- Habit tracking, scheduling and streak statistics.
-- Personal journal with search, edit and delete.
-- Period-based analytics.
-- JSON backup export, SHA-256 integrity validation, and replace/merge restore.
-- Installable PWA shell for iPhone Safari and offline static assets.
+- Вісім налаштовуваних сфер життя та оцінювання за шкалою 1–10.
+- Історія оцінювань, середній бал і окремий індекс балансу.
+- Цілі з термінами, пріоритетами та історією прогресу.
+- Звички з розкладом, нагадуваннями під час відкритого застосунку та календарем виконання.
+- Аналітика за періодами, історія цілей і календар активності.
+- Світла й темна теми та налаштування кольорів.
+- JSON-резервні копії з перевіркою SHA-256, заміною або об'єднанням даних і контрольною копією перед відновленням.
+- PWA з кешуванням статичних ресурсів для офлайн-запуску після першого завантаження.
 
-## Local development
+## Локальний запуск
 
-Requires Node.js 22 or later.
+Потрібен Node.js 22 або новіший.
 
 ```bash
 npm install
 npm run dev
 npm run typecheck
 npm test
+npm run test:e2e
 npm run build
+npm run test:pwa
 ```
 
 ## GitHub Pages
 
-The Vite build uses `/Life-Balance/` as its base path in GitHub Actions. Enable **Settings → Pages → Build and deployment → GitHub Actions**. A push to `main` triggers verification and deployment. The published URL will be:
+Збірка використовує base path `/Life-Balance/` у GitHub Actions. Push до `main` запускає TypeScript-перевірку, модульні й E2E-тести, production build, PWA-тест та деплой.
 
-`https://enikozavr.github.io/Life-Balance/`
+Опублікований застосунок: https://enikozavr.github.io/Life-Balance/
 
-## Data and privacy
+## Дані та приватність
 
-Records are stored locally in IndexedDB. They are not synchronized between devices. Export a backup before clearing browser data or removing the PWA. The SHA-256 checksum detects accidental file corruption; it is not encryption or authentication. Password-encrypted backups are not included in this repository snapshot.
+Основні записи зберігаються локально в IndexedDB браузера. Застосунок не потребує облікового запису чи власного серверного сховища та не синхронізує дані між пристроями. Для перенесення даних потрібно вручну експортувати резервну копію та імпортувати її на іншому пристрої.
 
-## Verification status
+SHA-256 виявляє випадкове пошкодження або зміну резервного файлу, але **не є шифруванням і не підтверджує особу автора файлу**. Резервні копії не зашифровані паролем. Не очищуй дані браузера або PWA, доки не переконаєшся, що резервну копію збережено.
 
-The source has been transferred to GitHub. A successful TypeScript check, automated test run, production build, and Pages deployment have **not yet been confirmed**. Treat this as a development snapshot until the GitHub Actions run completes successfully and the iPhone installation is tested.
+Браузер може обмежувати або очищати локальне сховище. Запит на persistent storage не гарантує його надання. Офлайн-режим стосується кешованих файлів застосунку; він не створює резервну копію даних.
+
+## Перевірка
+
+Автоматичні результати збірки, тестів і деплою доступні у вкладці **Actions** репозиторію. CI у Chromium не замінює ручну перевірку на фізичному iPhone: встановлення на головний екран, робота Safari, системне меню збереження файлу та перенесення копії між пристроями потребують окремого тестування.

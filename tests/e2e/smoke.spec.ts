@@ -14,6 +14,14 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Налаштування' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Режим оформлення' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Редагувати Здоров’я і фізичний стан' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByLabel('Власний колір сфери')).toBeVisible();
+  await page.getByRole('button', { name: 'Колір #F2A541' }).click();
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await page.getByRole('button', { name: 'Головна' }).click();
+  await expect(page.locator('.category-row-inline').first().locator('.category-meter')).toBeVisible();
+
   await page.getByRole('button', { name: 'Цілі' }).click();
   await page.getByRole('button', { name: 'Додати ціль' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();

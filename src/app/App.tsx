@@ -11,8 +11,8 @@ import type { Category, Goal, GoalProgress, Habit, WheelAssessment } from '../ty
 const names=['Здоров’я і фізичний стан','Кар’єра та професійний розвиток','Фінансовий добробут','Любов і стосунки','Сім’я та друзі','Особистісний розвиток','Відпочинок і дозвілля','Самореалізація'];
 const legacyNames:Record<string,string>={'Здоров’я та фізична форма':'Здоров’я і фізичний стан','Кар’єра та робота':'Кар’єра та професійний розвиток','Фінанси':'Фінансовий добробут','Стосунки та особисте життя':'Любов і стосунки','Родина та друзі':'Сім’я та друзі','Особистий розвиток':'Особистісний розвиток','Відпочинок та задоволення':'Відпочинок і дозвілля'};
 const colors=['#777773','#8a8983','#6f706d','#99958e','#77736f','#aaa69e','#85847f','#625f5a'];
-const tabs=[['Головна',House],['Колесо',Activity],['Цілі',Target],['Звички',CheckCircle2],['Аналітика',ChartNoAxesCombined]] as const;
-type Tab=typeof tabs[number][0]|'Налаштування';
+const tabs=[['Головна',House],['Колесо',Activity],['Цілі',Target],['Звички',CheckCircle2],['Аналітика',ChartNoAxesCombined],['Налаштування',Settings]] as const;
+type Tab=typeof tabs[number][0];
 type DialogState={title:string;label:string;value:string;kind:'text'|'confirm';multiline?:boolean};
 type GoalDraft={id?:string;title:string;description:string;deadline:string;priority:Goal['priority'];categoryId:string;reminderEnabled:boolean;frequency:'daily'|'weekdays'|'weekly'|'monthly';time:string;weekdays:number[];dayOfMonth:number;};
 export default function App(){

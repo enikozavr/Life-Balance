@@ -68,6 +68,7 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
       current[name] = rows;
       recordCount += rows.length;
     }
+    await db.backupHistory.where('kind').equals('internal').delete();
     await db.backupHistory.add({ id: newId(), createdAt: new Date().toISOString(), kind: 'internal', recordCount, snapshot: current });
     if (mode === 'replace') {
       for (const name of tableNames) if (name !== 'backupHistory') await (db as any)[name].clear();
@@ -75,6 +76,25 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
       const rows = verified.data[name];
+      if (rows.length) await (db as any)[name].bulkPut(rows);
+    }
+  });
+}
+
+export async function restoreLatestCheckpoint() {
+  const checkpoint = await db.backupHistory.where('kind').equals('internal').reverse().sortBy('createdAt').then(rows => rows[0]);
+  if (!checkpoint?.snapshot || typeof checkpoint.snapshot !== 'object') throw new Error('Контрольної копії для відновлення немає.');
+  const tables = tableNames.filter(name => name !== 'backupHistory').map(name => (db as any)[name]);
+  await db.transaction('rw', tables as any, async () => {
+    for (const name of tableNames) {
+      if (name === 'backupHistory') continue;
+      const rows = (checkpoint.snapshot as any)[name];
+      if (!Array.isArray(rows)) throw new Error(`Контрольна копія пошкоджена: ${name}.`);
+    }
+    for (const name of tableNames) {
+      if (name === 'backupHistory') continue;
+      const rows = (checkpoint.snapshot as any)[name] as any[];
+      await (db as any)[name].clear();
       if (rows.length) await (db as any)[name].bulkPut(rows);
     }
   });

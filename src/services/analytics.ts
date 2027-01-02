@@ -7,7 +7,7 @@ const periodDays:Record<Exclude<AnalyticsPeriod,'all'>,number>={week:7,month:30,
 export function periodStart(period: AnalyticsPeriod, now = new Date()): Date | null {
   if (period === 'all') return null;
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  start.setDate(start.getDate() - (periodDays[period]-1));
+  start.setDate(start.getDate() - (periodDays[period as keyof typeof periodDays]-1));
   return start;
 }
 export function previousPeriodRange(period:AnalyticsPeriod,now=new Date()):{start:Date;end:Date}|null{

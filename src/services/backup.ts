@@ -1,16 +1,22 @@
-import { db } from '../database/db';
+import { db, newId } from '../database/db';
 
 const tableNames = ['categories','wheelAssessments','goals','goalProgressHistory','habits','habitCompletions','journalEntries','settings','backupHistory','schemaMetadata'] as const;
 type TableName = typeof tableNames[number];
-export interface BackupEnvelope { format: 'life-balance-backup'; version: 1; createdAt: string; data: Record<TableName, any[]>; checksum: string }
+type BackupData = Record<TableName, any[]>;
+export interface BackupEnvelope { format: 'life-balance-backup'; version: 1; createdAt: string; data: BackupData; checksum: string }
+
 async function digest(value: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2,'0')).join('');
 }
-async function snapshot(): Promise<Record<TableName, any[]>> {
-  const data = {} as Record<TableName, any[]>;
-  for (const name of tableNames) data[name] = await (db as any)[name].toArray();
+async function snapshot(): Promise<BackupData> {
+  const data = {} as BackupData;
+  for (const name of tableNames) {
+    const rows = await (db as any)[name].toArray();
+    // Internal restore checkpoints are intentionally not nested inside exports.
+    data[name] = name === 'backupHistory' ? rows.map((row: any) => ({ id: row.id, createdAt: row.createdAt, kind: row.kind, recordCount: row.recordCount })) : rows;
+  }
   return data;
 }
 export async function exportBackupFile() {
@@ -21,17 +27,55 @@ export async function exportBackupFile() {
   const a = document.createElement('a'); a.href = url; a.download = `life-balance-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
   URL.revokeObjectURL(url);
 }
+const primaryKeys: Record<TableName, string> = {
+  categories: 'id', wheelAssessments: 'id', goals: 'id', goalProgressHistory: 'id',
+  habits: 'id', habitCompletions: 'id', journalEntries: 'id', settings: 'key',
+  backupHistory: 'id', schemaMetadata: 'key'
+};
 export async function validateBackup(input: any): Promise<BackupEnvelope> {
-  if (!input || input.format !== 'life-balance-backup' || input.version !== 1 || !input.data || typeof input.data !== 'object') throw new Error('Непідтримуваний формат резервної копії.');
-  for (const name of tableNames) if (!Array.isArray(input.data[name])) throw new Error(`У резервній копії відсутня таблиця ${name}.`);
+  if (!input || typeof input !== 'object' || Array.isArray(input) || input.format !== 'life-balance-backup' || input.version !== 1 || !input.data || typeof input.data !== 'object' || Array.isArray(input.data)) {
+    throw new Error('Непідтримуваний формат резервної копії.');
+  }
+  if (typeof input.createdAt !== 'string' || Number.isNaN(Date.parse(input.createdAt))) throw new Error('Некоректна дата створення резервної копії.');
+  for (const name of tableNames) {
+    const rows = input.data[name];
+    if (!Array.isArray(rows)) throw new Error(`У резервній копії відсутня таблиця ${name}.`);
+    const key = primaryKeys[name];
+    const seen = new Set<string>();
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index];
+      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row[key] !== 'string' || !row[key].trim()) {
+        throw new Error(`Некоректний запис ${index + 1} у таблиці ${name}.`);
+      }
+      if (seen.has(row[key])) throw new Error(`Повторюється ключ ${row[key]} у таблиці ${name}.`);
+      seen.add(row[key]);
+    }
+  }
   const payload = { format: input.format, version: input.version, createdAt: input.createdAt, data: input.data };
   if (typeof input.checksum !== 'string' || await digest(payload) !== input.checksum) throw new Error('Контрольна сума не збігається. Файл пошкоджений або змінений.');
   return input as BackupEnvelope;
 }
 export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'merge' = 'replace') {
+  // Validate again at the service boundary so callers cannot bypass file validation.
+  const verified = await validateBackup(backup);
   const tables = tableNames.map(name => (db as any)[name]);
   await db.transaction('rw', tables as any, async () => {
-    if (mode === 'replace') for (const table of tables) await table.clear();
-    for (const name of tableNames) if (backup.data[name].length) await (db as any)[name].bulkPut(backup.data[name]);
+    const current: Partial<BackupData> = {};
+    let recordCount = 0;
+    for (const name of tableNames) {
+      if (name === 'backupHistory') continue;
+      const rows = await (db as any)[name].toArray();
+      current[name] = rows;
+      recordCount += rows.length;
+    }
+    await db.backupHistory.add({ id: newId(), createdAt: new Date().toISOString(), kind: 'internal', recordCount, snapshot: current });
+    if (mode === 'replace') {
+      for (const name of tableNames) if (name !== 'backupHistory') await (db as any)[name].clear();
+    }
+    for (const name of tableNames) {
+      if (name === 'backupHistory') continue;
+      const rows = verified.data[name];
+      if (rows.length) await (db as any)[name].bulkPut(rows);
+    }
   });
 }

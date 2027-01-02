@@ -73,7 +73,7 @@ export function habitBreakdown(habits:Habit[],completions:HabitCompletion[],peri
 }
 export function goalOverview(goals: Goal[], now=new Date()) {
   const visible=goals.filter(goal=>!goal.archived);
-  const active=visible.filter(goal=>!['completed','cancelled'].includes(goal.status));
+  const active=visible.filter(goal=>!['completed','cancelled','paused'].includes(goal.status));
   const completed=visible.filter(goal=>goal.status==='completed');
   const today=localDateKey(now);
   const overdue=active.filter(goal=>!!goal.deadline&&goal.deadline<today);
@@ -112,8 +112,8 @@ export function goalHistoryAnalytics(goals:Goal[],history:GoalProgress[],period:
   const durations=completionEvents.flatMap(event=>{
     const goal=visible.find(item=>item.id===event.goalId);
     if(!goal)return [];
-    const startDate=goal.startDate??goal.createdAt.slice(0,10);
-    const completedDate=event.changedAt.slice(0,10);
+    const startDate=goal.startDate??localDateKey(new Date(goal.createdAt));
+    const completedDate=localDateKey(new Date(event.changedAt));
     const days=Math.floor((new Date(completedDate+'T12:00:00').getTime()-new Date(startDate+'T12:00:00').getTime())/86400000);
     return days>=0?[days]:[];
   });

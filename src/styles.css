@@ -1048,3 +1048,49 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .dashboard-settings-button{position:absolute;top:0;right:0;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);box-shadow:var(--shadow)}
 .dashboard-settings-button svg{color:var(--accent)}
 .dashboard-settings-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+
+/* Analytics: period comparisons, goal health and habit consistency */
+.analytics-summary-metrics article{min-width:0}
+.analytics-summary-metrics article small{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.35}
+.analytics-comparison,.analytics-goal-summary,.analytics-insights{padding:16px}
+.analytics-comparison .chart-heading,.analytics-goal-summary .chart-heading,.analytics-insights .chart-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.analytics-comparison .chart-heading h3,.analytics-goal-summary .chart-heading h3,.analytics-insights .chart-heading h3{margin:0;font-size:15px}
+.analytics-comparison .chart-heading>span,.analytics-goal-summary .chart-heading>span,.analytics-insights .chart-heading>span{color:var(--muted);font-size:10px;text-align:right}
+.comparison-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.comparison-grid>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px 9px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.comparison-grid>div>span{color:var(--muted);font-size:10px;line-height:1.3}
+.comparison-grid strong{font-size:20px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.comparison-grid small{color:var(--muted);font-size:9px;line-height:1.35}
+.goal-analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.goal-analytics-grid>div{display:flex;min-width:0;flex-direction:column;gap:4px;padding:11px 9px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.goal-analytics-grid strong{font-size:21px;font-variant-numeric:tabular-nums}
+.goal-analytics-grid span{color:var(--muted);font-size:10px;line-height:1.3}
+.analytics-warning{margin:11px 0 0;padding:10px 12px;border-radius:11px;background:rgba(222,155,67,.12);color:var(--text);font-size:11px;line-height:1.45}
+.analytics-insights ul{display:grid;gap:9px;margin:0;padding-left:18px}
+.analytics-insights li{padding-left:2px;color:var(--muted);font-size:12px;line-height:1.5}
+.analytics-insights li strong{color:var(--text)}
+.analytics-habit-breakdown{display:grid;gap:13px}
+.habit-analytics-row{display:grid;gap:6px}
+.habit-analytics-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.habit-analytics-heading strong{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.habit-analytics-heading b{font-size:13px;font-variant-numeric:tabular-nums}
+.habit-analytics-track{height:8px;overflow:hidden;border-radius:99px;background:var(--line)}
+.habit-analytics-track span{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .25s ease}
+.habit-analytics-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 9px;color:var(--muted);font-size:10px}
+.category-change-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+.category-change-row:last-child{border-bottom:0}
+.category-change-row span{min-width:0;overflow-wrap:anywhere}
+.category-change-row strong{font-size:12px;font-variant-numeric:tabular-nums}
+.category-change-row .is-up{color:#22a96b}
+.category-change-row .is-down{color:#df6870}
+@media(max-width:390px){
+ .analytics-comparison,.analytics-goal-summary,.analytics-insights{padding:13px 11px}
+ .comparison-grid{gap:5px}
+ .comparison-grid>div{padding:9px 7px}
+ .comparison-grid strong{font-size:17px}
+ .comparison-grid small{font-size:8px}
+ .goal-analytics-grid{gap:6px}
+ .goal-analytics-grid>div{padding:9px 7px}
+ .goal-analytics-grid strong{font-size:19px}
+}

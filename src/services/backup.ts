@@ -82,7 +82,8 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
 }
 
 export async function restoreLatestCheckpoint() {
-  const checkpoint = await db.backupHistory.where('kind').equals('internal').reverse().sortBy('createdAt').then(rows => rows[0]);
+  const checkpoints = await db.backupHistory.where('kind').equals('internal').toArray();
+  const checkpoint = checkpoints.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (!checkpoint?.snapshot || typeof checkpoint.snapshot !== 'object') throw new Error('Контрольної копії для відновлення немає.');
   const tables = tableNames.filter(name => name !== 'backupHistory').map(name => (db as any)[name]);
   await db.transaction('rw', tables as any, async () => {

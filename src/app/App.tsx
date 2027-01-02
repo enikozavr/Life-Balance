@@ -4,7 +4,7 @@ import { db, newId } from '../database/db';
 import { calculateWheelMetrics } from '../services/wheelMetrics';
 import { localDateKey, isHabitScheduled, habitStats, setHabitCompletion } from '../services/habits';
 import { setGoalProgress, goalDailyStats, toggleGoalDailyCompletion } from '../services/goals';
-import { filterAssessments, filterAssessmentsInRange, habitOverview, habitOverviewRange, habitBreakdown, goalOverview, previousPeriodRange, type AnalyticsPeriod } from '../services/analytics';
+import { filterAssessments, filterAssessmentsInRange, habitOverview, habitOverviewRange, habitBreakdown, goalOverview, periodStart, previousPeriodRange, type AnalyticsPeriod } from '../services/analytics';
 import { exportBackupFile, validateBackup, restoreBackup, type BackupEnvelope } from '../services/backup';
 import type { Category, Goal, GoalProgress, Habit, HabitFrequency, HabitCompletion, WheelAssessment } from '../types/domain';
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, BarChart, Bar, Cell, PieChart, Pie, Legend } from 'recharts';

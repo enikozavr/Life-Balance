@@ -96,6 +96,14 @@ export default function App(){
  const [storageInfo,setStorageInfo]=useState<{persisted:boolean|null;usage?:number;quota?:number;error?:string}>({persisted:null});
  const refreshStorageInfo=async(request=false)=>{try{if(!navigator.storage){setStorageInfo({persisted:null,error:'Браузер не підтримує Storage API.'});return;}let persisted=await navigator.storage.persisted();if(request&&!persisted)persisted=await navigator.storage.persist();const estimate=await navigator.storage.estimate();setStorageInfo({persisted,usage:estimate.usage,quota:estimate.quota});}catch{setStorageInfo({persisted:null,error:'Не вдалося отримати інформацію про сховище.'});}};
  const [tab,setTab]=useState<Tab>('Головна'),[categories,setCategories]=useState<Category[]>([]),[assessments,setAssessments]=useState<WheelAssessment[]>([]),[goals,setGoals]=useState<Goal[]>([]),[goalHistory,setGoalHistory]=useState<GoalProgress[]>([]),[habits,setHabits]=useState<Habit[]>([]),[completions,setCompletions]=useState<any[]>([]),[scores,setScores]=useState<Record<string,number>>({}),[comments,setComments]=useState<Record<string,string>>({}),[ready,setReady]=useState(false),[message,setMessage]=useState(''),[period,setPeriod]=useState<AnalyticsPeriod>('month'),[backup,setBackup]=useState<BackupEnvelope|null>(null),[restoreMode,setRestoreMode]=useState<'replace'|'merge'>('replace'),[preparedBackupFile,setPreparedBackupFile]=useState<File|null>(null);
+ const [insightOrder,setInsightOrder]=useState<string[]>(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem('life-balance-insight-order')??'[]');
+   return Array.isArray(saved)?saved.filter((item):item is string=>typeof item==='string'):[];
+  }catch{return [];}
+ });
+ const [draggingInsightId,setDraggingInsightId]=useState<string|null>(null);
+ const insightLongPress=useRef<{timer:number|null;id:string|null}>({timer:null,id:null});
  const [startupError,setStartupError]=useState('');
  useEffect(()=>{if(!message)return;const timer=window.setTimeout(()=>setMessage(''),2300);return()=>window.clearTimeout(timer);},[message]);
  useEffect(()=>{const handleUnhandledRejection=(event:PromiseRejectionEvent)=>{const error=event.reason as {name?:string;message?:string;inner?:{name?:string}}|undefined;const errorName=error?.name??error?.inner?.name;console.error('[unhandled-operation]',event.reason);event.preventDefault();if(errorName==='QuotaExceededError'){setMessage('Недостатньо місця для збереження. Експортуй резервну копію та звільни місце на пристрої.');void refreshStorageInfo();}else if(errorName==='ConstraintError'){setMessage('Не вдалося зберегти: такий запис уже існує. Онови дані та повтори дію.');}else if(errorName==='DatabaseClosedError'||errorName==='InvalidStateError'){setMessage('Локальна база даних недоступна. Перезапусти застосунок і повтори дію.');}else{setMessage(error?.message?'Не вдалося виконати операцію: '+error.message:'Не вдалося зберегти зміни. Спробуй ще раз.');}};window.addEventListener('unhandledrejection',handleUnhandledRejection);return()=>window.removeEventListener('unhandledrejection',handleUnhandledRejection);},[]);
@@ -152,6 +160,32 @@ export default function App(){
  const previousPeriodBalance=previousPeriodAssessments.length?previousPeriodAssessments.reduce((sum,a)=>sum+a.balance,0)/previousPeriodAssessments.length:null;
  const periodLatestAssessment=periodAssessments.at(-1);
  const analyticsWeakestArea=periodLatestAssessment?.values.length?periodLatestAssessment.values.reduce((worst,value)=>value.score<worst.score?value:worst):null;
+ useEffect(()=>{localStorage.setItem('life-balance-insight-order',JSON.stringify(insightOrder));},[insightOrder]);
+ const reorderInsight=(draggedId:string,targetId:string)=>{
+  if(draggedId===targetId)return;
+  setInsightOrder(current=>{
+   const visibleIds=insightItems.map(item=>item.id);
+   const ordered=[...current.filter(id=>visibleIds.includes(id)),...visibleIds.filter(id=>!current.includes(id))];
+   const from=ordered.indexOf(draggedId),to=ordered.indexOf(targetId);
+   if(from<0||to<0)return current;
+   ordered.splice(from,1);
+   ordered.splice(to,0,draggedId);
+   return ordered;
+  });
+ };
+ const clearInsightLongPress=()=>{
+  if(insightLongPress.current.timer!==null)window.clearTimeout(insightLongPress.current.timer);
+  insightLongPress.current={timer:null,id:null};
+ };
+ const insightItems=[
+  ...(analyticsWeakestArea?[{id:'weakest',content:<><strong>{analyticsWeakestArea.categoryName}</strong> — найнижча оцінка серед сфер: {analyticsWeakestArea.score}/10.</>}]:[]),
+  ...(habitSummary.scheduled>0?[{id:'habit',content:<>За обраний період виконано {habitSummary.done} із {habitSummary.scheduled} запланованих днів звичок ({habitSummary.rate}%), пропущено {habitSummary.missed}.</>}]:[]),
+  ...(habitSummary.pendingToday>0?[{id:'pending',content:<>{habitSummary.pendingToday} звичок на сьогодні ще очікують виконання — вони не рахуються як пропуски.</>}]:[]),
+  ...(goalSummary.overdue>0?[{id:'overdue',content:<>{goalSummary.overdue} {goalSummary.overdue===1?'ціль має':'цілі мають'} прострочений дедлайн.</>}]:[]),
+  ...(periodAssessments.length>=2?[{id:'change',content:<>Середня оцінка змінилася на {(periodAssessments.at(-1)!.average-periodAssessments[0].average)>0?'+':''}{(periodAssessments.at(-1)!.average-periodAssessments[0].average).toFixed(1)} бала між першим і останнім оцінюванням у цьому періоді.</>}]:[]),
+  ...(periodAssessments.length===0&&habitSummary.scheduled===0&&goalSummary.total===0?[{id:'empty',content:<>Поки недостатньо даних. Почни з оцінювання сфер, додай звички та цілі — тоді тут з’являться висновки.</>}]:[])
+ ];
+ const orderedInsightItems=[...insightOrder.map(id=>insightItems.find(item=>item.id===id)).filter((item):item is typeof insightItems[number]=>!!item),...insightItems.filter(item=>!insightOrder.includes(item.id))];
  function addCategory(){setCategoryEditor({name:'',color:categoryPalette[categories.length%categoryPalette.length]});}
  function editCategory(c:Category){setCategoryEditor({id:c.id,name:c.name,color:c.color});}
  async function saveCategory(){if(!categoryEditor)return;const draft=categoryEditor;const name=draft.name.trim();if(!name){setMessage('Вкажи назву сфери життя.');return;}const originalCategory=draft.id?categories.find(x=>x.id===draft.id):undefined;const nameChanged=!originalCategory||originalCategory.name.trim().toLocaleLowerCase()!==name.toLocaleLowerCase();if(nameChanged&&categories.some(x=>x.id!==draft.id&&x.name.trim().toLocaleLowerCase()===name.toLocaleLowerCase())){setMessage('Категорія з такою назвою вже існує.');return;}const now=new Date().toISOString();try{console.info('[category-save] start',draft.id??'new');if(draft.id){const updated=await db.categories.update(draft.id,{name,color:draft.color,updatedAt:now});console.info('[category-save] update result',updated);if(!updated)throw new Error('Сферу не знайдено в локальній базі даних.');}else{await db.categories.add({id:newId(),name,description:'',color:draft.color,sortOrder:categories.length?Math.max(...categories.map(c=>c.sortOrder))+1:0,archived:false,createdAt:now,updatedAt:now});console.info('[category-save] add complete');}setCategoryEditor(null);setMessage(draft.id?'Сферу оновлено.':'Сферу додано.');try{await refresh();console.info('[category-save] refresh complete');}catch(refreshError){console.error('[category-save] refresh failed',refreshError);setMessage('Сферу збережено, але список не оновився. Перезапусти застосунок.');}}catch(error){console.error('[category-save] failed',error);setMessage(error instanceof Error?'Не вдалося зберегти сферу: '+error.message:'Не вдалося зберегти сферу.');}}
@@ -260,13 +294,21 @@ export default function App(){
  <div><span>Звички</span><strong>{habitSummary.rate}%</strong><small>{previousHabitSummary?(habitSummary.rate-previousHabitSummary.rate>0?'+':'')+(habitSummary.rate-previousHabitSummary.rate)+' п.п. до попереднього':'Немає попереднього періоду'}</small></div>
  </div></section>}
  <section className="data-card analytics-goal-summary"><div className="chart-heading"><h3>Стан цілей</h3><span>на сьогодні</span></div><div className="goal-analytics-grid"><div><strong>{goalSummary.planned}</strong><span>Заплановано</span></div><div><strong>{goalSummary.inProgress}</strong><span>У процесі</span></div><div><strong>{goalSummary.paused}</strong><span>На паузі</span></div><div><strong>{goalSummary.completed}</strong><span>Завершено</span></div><div><strong>{goalSummary.overdue}</strong><span>Прострочено</span></div><div><strong>{goalSummary.averageProgress}%</strong><span>Середній прогрес активних</span></div></div>{goalSummary.overdue>0&&<p className="analytics-warning">{goalSummary.overdue} цілей мають минулий дедлайн. Переглянь їхні строки або онови план.</p>}</section>
- <section className="data-card analytics-insights"><div className="chart-heading"><h3>Що відбувається</h3><span>висновки з твоїх даних</span></div><ul>
- {analyticsWeakestArea&&<li><strong>{analyticsWeakestArea.categoryName}</strong> — найнижча оцінка серед сфер: {analyticsWeakestArea.score}/10.</li>}
- {habitSummary.scheduled>0&&<li>За обраний період виконано {habitSummary.done} із {habitSummary.scheduled} запланованих днів звичок ({habitSummary.rate}%), пропущено {habitSummary.missed}.</li>}
- {habitSummary.pendingToday>0&&<li>{habitSummary.pendingToday} звичок на сьогодні ще очікують виконання — вони не рахуються як пропуски.</li>}
- {goalSummary.overdue>0&&<li>{goalSummary.overdue} {goalSummary.overdue===1?'ціль має':'цілі мають'} прострочений дедлайн.</li>}
- {periodAssessments.length>=2&&<li>Середня оцінка змінилася на {(periodAssessments.at(-1)!.average-periodAssessments[0].average)>0?'+':''}{(periodAssessments.at(-1)!.average-periodAssessments[0].average).toFixed(1)} бала між першим і останнім оцінюванням у цьому періоді.</li>}
- {periodAssessments.length===0&&habitSummary.scheduled===0&&goalSummary.total===0&&<li>Поки недостатньо даних. Почни з оцінювання сфер, додай звички та цілі — тоді тут з’являться висновки.</li>}
+ <section className="data-card analytics-insights"><div className="chart-heading"><h3>Що відбувається</h3><span>утримай і потягни для зміни порядку</span></div><ul className="analytics-insight-list">
+ {orderedInsightItems.map(item=><li
+  key={item.id}
+  data-insight-id={item.id}
+  draggable
+  className={draggingInsightId===item.id?'analytics-insight-item is-dragging':'analytics-insight-item'}
+  onDragStart={event=>{event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',item.id);setDraggingInsightId(item.id);}}
+  onDragOver={event=>event.preventDefault()}
+  onDrop={event=>{event.preventDefault();const draggedId=event.dataTransfer.getData('text/plain');if(draggedId)reorderInsight(draggedId,item.id);setDraggingInsightId(null);}}
+  onDragEnd={()=>setDraggingInsightId(null)}
+  onPointerDown={event=>{if(event.pointerType==='mouse')return;const element=event.currentTarget,pointerId=event.pointerId;clearInsightLongPress();insightLongPress.current.timer=window.setTimeout(()=>{insightLongPress.current.id=item.id;setDraggingInsightId(item.id);element.setPointerCapture(pointerId);if('vibrate'in navigator)navigator.vibrate(18);},420);}}
+  onPointerMove={event=>{if(draggingInsightId!==item.id&&insightLongPress.current.id!==item.id)return;const target=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-insight-id]');const targetId=target?.dataset.insightId;if(targetId&&targetId!==item.id)reorderInsight(item.id,targetId);}}
+  onPointerUp={event=>{clearInsightLongPress();setDraggingInsightId(null);if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}}
+  onPointerCancel={clearInsightLongPress}
+ >{item.content}</li>)}
  </ul></section>
  <AnalyticsCharts assessments={periodAssessments} categories={categories} habits={habits} completions={completions} goals={goals} goalHistory={goalHistory} period={period}/></main>}
 

@@ -7,6 +7,8 @@ test('shows analytics sections and period controls without sample data', async (
   await expect(page.getByRole('heading', { name: 'Аналітика' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Тиждень' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Стан цілей' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Рух цілей' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Історія прогресу цілей' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Що відбувається' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Звички окремо' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Зміни сфер' })).toBeVisible();

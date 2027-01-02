@@ -61,3 +61,17 @@ test('upgrades a version 1 database to version 2 without losing records', async 
 
   expect(schema).toEqual({ version: 2, hasKindIndex: true });
 });
+
+
+test('persists a newly saved life area after a page reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await page.getByRole('button', { name: 'Додати', exact: true }).click();
+  await page.getByLabel('Назва сфери').fill('Перевірка збереження');
+  await page.getByRole('button', { name: 'Зберегти', exact: true }).click();
+  await expect(page.getByText('Перевірка збереження', { exact: true }).first()).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
+  await expect(page.getByText('Перевірка збереження', { exact: true }).first()).toBeVisible();
+});

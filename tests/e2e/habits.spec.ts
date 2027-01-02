@@ -33,3 +33,28 @@ test('creates and edits a habit schedule', async ({ page }) => {
   await expect(page.getByLabel('Вт')).toBeChecked();
   await expect(page.getByLabel('Пн')).not.toBeChecked();
 });
+
+
+test('shows a monthly habit calendar and allows correcting a completion', async ({ page }) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(7000);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Звички', exact: true }).click();
+  await page.getByRole('button', { name: 'Додати звичку' }).click();
+  await page.getByLabel('Назва').fill('Щоденна прогулянка');
+  await page.getByLabel('Початок').fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel('Частота').selectOption('daily');
+  await page.getByRole('button', { name: 'Зберегти звичку' }).click();
+
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const habitCard = page.locator('.habit-data-card').filter({ hasText: 'Щоденна прогулянка' });
+  await expect(habitCard).toBeVisible();
+  await habitCard.getByRole('button', { name: 'Відмітити виконання' }).click();
+  await habitCard.getByRole('button', { name: 'Історія виконання' }).click();
+  await expect(habitCard.locator('.habit-calendar')).toBeVisible();
+  const todayButton = habitCard.getByRole('button', { name: `${todayKey}, виконано` });
+  await expect(todayButton).toHaveClass(/is-done/);
+  await todayButton.click();
+  await expect(habitCard.getByRole('button', { name: `${todayKey}, заплановано` })).toHaveClass(/is-planned/);
+});

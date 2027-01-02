@@ -103,7 +103,7 @@ test('exports a complete backup through the native share-sheet integration', asy
   await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
   await expect(page.getByRole('status')).toContainText('Резервну копію створено.');
   const shared = await page.evaluate(() => (window as any).__sharedBackup);
-  expect(shared.name).toMatch(/^life-balance-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  expect(shared.name).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const backup = JSON.parse(shared.content);
   expect(backup).toMatchObject({ format: 'life-balance-backup', version: 1 });
   expect(backup.checksum).toMatch(/^[a-f0-9]{64}$/);
@@ -120,5 +120,5 @@ test('falls back to a JSON download when native file sharing is unavailable', as
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Експортувати резервну копію' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
 });

@@ -59,6 +59,7 @@ function buildHabitCalendar(habit:Habit,completions:HabitCompletion[],month:stri
 
 export default function App(){
  const [dialog,setDialog]=useState<DialogState|null>(null),dialogResolve=useRef<((value:string|boolean|null)=>void)|null>(null);
+ const [updateAvailable,setUpdateAvailable]=useState(false),[isOnline,setIsOnline]=useState(navigator.onLine),activateUpdate=useRef(false);
  const [goalEditor,setGoalEditor]=useState<GoalDraft|null>(null);
  const [habitEditor,setHabitEditor]=useState<HabitDraft|null>(null);
  const [habitCalendarId,setHabitCalendarId]=useState<string|null>(null);
@@ -177,6 +178,7 @@ export default function App(){
  {dialog&&<div className="modal-backdrop" onClick={()=>closeDialog(null)}><section className="modal app-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" onClick={e=>e.stopPropagation()}><h2 id="dialog-title">{dialog.title}</h2><p>{dialog.label}</p>{dialog.kind==='text'&&<textarea autoFocus value={dialog.value} onChange={e=>setDialog(d=>d?{...d,value:e.target.value}:d)} rows={dialog.value.length>90?5:2}/>}<div className="dialog-actions"><button className="secondary" onClick={()=>closeDialog(null)}>Скасувати</button><button className="primary" onClick={()=>closeDialog(dialog.kind==='confirm'?true:dialog.value)}>Підтвердити</button></div></section></div>}
  {message&&<div role="status" className="toast" key={message} onClick={()=>setMessage('')}>{message}</div>}
  {backup&&<div className="modal-backdrop"><section className="modal"><h2>Відновлення даних</h2><p>Файл перевірено. Обери дію:</p><select value={restoreMode} onChange={e=>setRestoreMode(e.target.value as 'replace'|'merge')}><option value="replace">Замінити поточні дані</option><option value="merge">Об’єднати з поточними</option></select><button className="primary full" onClick={async()=>{try{await restoreBackup(backup,restoreMode);setBackup(null);await refresh();setMessage('Дані відновлено.');}catch(e){setMessage(e instanceof Error?e.message:'Помилка відновлення.');}}}>Підтвердити</button><button className="secondary full" onClick={()=>setBackup(null)}>Скасувати</button></section></div>}
+ {(updateAvailable||!isOnline)&&<div className="app-status-banner" role="status">{!isOnline?<span>Немає з’єднання. Доступні збережені дані.</span>:<><span>Доступна нова версія Life Balance.</span><button type="button" onClick={async()=>{const reg=await navigator.serviceWorker.getRegistration();if(reg?.waiting){activateUpdate.current=true;reg.waiting.postMessage({type:'SKIP_WAITING'});}else{setUpdateAvailable(false);void reg?.update();}}}>Оновити</button></>}</div>}
  <nav className="bottom-nav">{tabs.map(([name,Icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon size={20}/><span>{name}</span></button>)}</nav></div>;
 }
 function AnalyticsCharts({assessments,categories,habits,completions,goals,goalHistory,period}:{assessments:WheelAssessment[];categories:Category[];habits:Habit[];completions:HabitCompletion[];goals:Goal[];goalHistory:GoalProgress[];period:AnalyticsPeriod}){

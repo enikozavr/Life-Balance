@@ -970,3 +970,7 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .habit-calendar-summary{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.habit-history-toggle svg:last-child,.habit-calendar{transition:none;animation:none}}
+
+
+/* Dialogs must stay above the floating navigation dock */
+.modal-backdrop{z-index:1200}

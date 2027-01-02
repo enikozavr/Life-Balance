@@ -13,4 +13,22 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
   await expect(page.getByRole('heading', { name: 'Налаштування' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Тема оформлення' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Цілі' }).click();
+  await page.getByRole('button', { name: 'Додати ціль' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByLabel('Назва цілі').fill('Тестова ціль на кілька днів');
+  const start = new Date();
+  const end = new Date(start);
+  end.setDate(end.getDate() + 2);
+  const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  await page.getByLabel('Початок періоду').fill(dateValue(start));
+  await page.getByLabel('Кінець періоду').fill(dateValue(end));
+  await page.getByRole('button', { name: 'Зберегти ціль' }).click();
+  await expect(page.getByRole('heading', { name: 'Тестова ціль на кілька днів' })).toBeVisible();
+  await page.getByRole('button', { name: 'Виконано сьогодні' }).click();
+  await expect(page.getByRole('button', { name: 'Скасувати відмітку' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Цілі' }).click();
+  await expect(page.getByRole('button', { name: 'Скасувати відмітку' })).toBeVisible();
 });

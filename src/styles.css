@@ -319,3 +319,49 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .analytics-chart.goals-chart{height:230px}
 .chart-empty{min-height:145px;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:13px;line-height:1.55}
 @media(min-width:700px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-card:first-child{grid-column:span 2}.analytics-chart{height:235px}}
+
+
+/* Goal editor: stable iOS modal, no background scroll or focus zoom */
+.goal-editor-backdrop{
+ position:fixed;
+ inset:0;
+ z-index:1100;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+}
+.goal-editor-modal{
+ width:min(100%,520px);
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ touch-action:pan-y;
+}
+.goal-editor-modal .goal-field input,
+.goal-editor-modal .goal-field textarea,
+.goal-editor-modal .goal-field select{
+ min-height:46px;
+ font-size:16px!important;
+ line-height:1.4;
+ -webkit-text-size-adjust:100%;
+}
+.goal-editor-modal .goal-field textarea{min-height:96px;resize:vertical}
+.goal-editor-modal .goal-field{font-size:13px}
+.goal-daily-checkin{display:grid;gap:10px;padding:13px 0 5px}
+.goal-daily-heading,.goal-daily-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal-daily-heading strong{font-size:13px;font-weight:680}
+.goal-daily-heading span,.goal-daily-footer>span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.goal-daily-track{height:7px;overflow:hidden;border-radius:99px;background:var(--tint)}
+.goal-daily-track span{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .25s ease}
+.goal-daily-footer button{min-height:38px;padding:9px 13px;font-size:12px;border-radius:12px;white-space:nowrap}
+@media(max-width:390px){
+ .goal-editor-backdrop{padding-left:10px;padding-right:10px}
+ .goal-editor-modal{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);padding:17px}
+ .goal-daily-footer{align-items:flex-start;flex-direction:column}
+ .goal-daily-footer button{width:100%}
+}

@@ -19,6 +19,27 @@ type DialogState={title:string;label:string;value:string;kind:'text'|'confirm';m
 type GoalDraft={id?:string;title:string;description:string;startDate:string;deadline:string;priority:Goal['priority'];categoryId:string;reminderEnabled:boolean;frequency:'daily'|'weekdays'|'weekly'|'monthly';time:string;weekdays:number[];dayOfMonth:number;};
 type HabitDraft={id?:string;title:string;description:string;startDate:string;frequency:HabitFrequency;weekdays:number[];categoryId:string;reminderTime:string;};
 type HabitCalendarDay={date:string;day:number;inMonth:boolean;scheduled:boolean;completed:boolean;future:boolean;today:boolean;};
+type ActivityCalendarDay={date:string;day:number;inMonth:boolean;scheduled:number;doneHabits:string[];missedHabits:string[];pendingHabits:string[];goalCheckins:string[];goalUpdates:string[];completedGoals:string[];};
+function buildActivityCalendar(month:string,habits:Habit[],completions:HabitCompletion[],goals:Goal[],history:GoalProgress[]):ActivityCalendarDay[]{
+ const [year,monthNumber]=month.split('-').map(Number);
+ const first=new Date(year,monthNumber-1,1,12),daysInMonth=new Date(year,monthNumber,0,12).getDate();
+ const offset=(first.getDay()+6)%7,today=localDateKey();
+ const active=habits.filter(h=>h.active);
+ const days:ActivityCalendarDay[]=[];
+ for(let day=1;day<=daysInMonth;day++){
+  const date=new Date(year,monthNumber-1,day,12),key=localDateKey(date);
+  const scheduled=active.filter(h=>h.startDate<=key&&isHabitScheduled(h,date));
+  const doneHabits=scheduled.filter(h=>completions.some(c=>c.habitId===h.id&&c.localDate===key&&c.completed)).map(h=>h.title);
+  const missedHabits=key<today?scheduled.filter(h=>!doneHabits.includes(h.title)).map(h=>h.title):[];
+  const pendingHabits=key===today?scheduled.filter(h=>!doneHabits.includes(h.title)).map(h=>h.title):[];
+  const events=history.filter(item=>(item.kind==='daily-checkin'&&item.date===key)||(item.kind!=='daily-checkin'&&item.kind!=='deadline-change'&&localDateKey(new Date(item.changedAt))===key));
+  const goalCheckins=events.filter(item=>item.kind==='daily-checkin').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
+  const goalUpdates=events.filter(item=>item.kind==='progress').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
+  const completedGoals=events.filter(item=>item.kind==='status-change'&&item.newStatus==='completed').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
+  days.push({date:key,day,inMonth:true,scheduled:scheduled.length,doneHabits,missedHabits,pendingHabits,goalCheckins,goalUpdates,completedGoals});
+ }
+ return Array.from({length:offset},()=>({date:'',day:0,inMonth:false,scheduled:0,doneHabits:[],missedHabits:[],pendingHabits:[],goalCheckins:[],goalUpdates:[],completedGoals:[]})).concat(days);
+}
 function buildHabitCalendar(habit:Habit,completions:HabitCompletion[],month:string):HabitCalendarDay[]{
  const [year,monthNumber]=month.split('-').map(Number);
  const first=new Date(year,monthNumber-1,1,12),daysInMonth=new Date(year,monthNumber,0,12).getDate();
@@ -152,6 +173,13 @@ export default function App(){
  <nav className="bottom-nav">{tabs.map(([name,Icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon size={20}/><span>{name}</span></button>)}</nav></div>;
 }
 function AnalyticsCharts({assessments,categories,habits,completions,goals,goalHistory,period}:{assessments:WheelAssessment[];categories:Category[];habits:Habit[];completions:HabitCompletion[];goals:Goal[];goalHistory:GoalProgress[];period:AnalyticsPeriod}){
+ const [activityMonth,setActivityMonth]=useState(()=>localDateKey().slice(0,7));
+ const [selectedActivityDate,setSelectedActivityDate]=useState(()=>localDateKey());
+ const activityDays=useMemo(()=>buildActivityCalendar(activityMonth,habits,completions,goals,goalHistory),[activityMonth,habits,completions,goals,goalHistory]);
+ const selectedActivity=activityDays.find(day=>day.date===selectedActivityDate);
+ const activityDaysCount=activityDays.filter(day=>day.inMonth&&(day.doneHabits.length+day.goalCheckins.length+day.goalUpdates.length+day.completedGoals.length)>0).length;
+ const monthLabel=new Date(activityMonth+'-01T12:00:00').toLocaleDateString('uk-UA',{month:'long',year:'numeric'});
+ const changeActivityMonth=(delta:number)=>{const [year,month]=activityMonth.split('-').map(Number);const next=new Date(year,month-1+delta,1,12);const key=localDateKey(next).slice(0,7);setActivityMonth(key);setSelectedActivityDate(key+'-01');};
  const latest=assessments.at(-1);
  const scoreData=assessments.map(a=>({date:new Date(a.assessedAt).toLocaleDateString('uk-UA',{day:'numeric',month:'short'}),average:a.average}));
  const balanceData=assessments.map(a=>({date:new Date(a.assessedAt).toLocaleDateString('uk-UA',{day:'numeric',month:'short'}),balance:a.balance}));
@@ -200,6 +228,23 @@ function AnalyticsCharts({assessments,categories,habits,completions,goals,goalHi
  const categoryChanges=(latest?.values??[]).map(value=>({id:value.categoryId,name:value.categoryName,delta:previousAssessment?value.score-(previousAssessment.values.find(old=>old.categoryId===value.categoryId)?.score??value.score):null})).filter(value=>value.delta!==null&&value.delta!==0).sort((a,b)=>Math.abs(b.delta!)-Math.abs(a.delta!));
  const neutral=['#777773','#9b9b95','#b8b8b1','#d0d0ca'];
  return <div className="analytics-grid">
+  <section className="data-card analytics-card activity-calendar-card">
+   <div className="chart-heading"><div><h3>Календар активності</h3><span>{activityDaysCount} активних днів цього місяця</span></div><div className="activity-month-nav"><button type="button" aria-label="Попередній місяць" onClick={()=>changeActivityMonth(-1)}><ChevronLeft size={17}/></button><strong>{monthLabel}</strong><button type="button" aria-label="Наступний місяць" disabled={activityMonth>=localDateKey().slice(0,7)} onClick={()=>changeActivityMonth(1)}><ChevronRight size={17}/></button></div></div>
+   <div className="activity-calendar-weekdays">{['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(day=><span key={day}>{day}</span>)}</div>
+   <div className="activity-calendar-grid">{activityDays.map((day,index)=>day.inMonth?<button type="button" key={day.date} className={["activity-calendar-day",selectedActivityDate===day.date?"selected":"",day.date===localDateKey()?"today":""].filter(Boolean).join(" ")} aria-label={day.date+"; звички "+day.doneHabits.length+"; цілі "+(day.goalCheckins.length+day.goalUpdates.length+day.completedGoals.length)} aria-pressed={selectedActivityDate===day.date} onClick={()=>setSelectedActivityDate(day.date)}><span>{day.day}</span><i className="activity-day-dots">{day.doneHabits.length>0&&<b className="habit-dot"/>}{day.goalCheckins.length+day.goalUpdates.length>0&&<b className="goal-dot"/>}{day.completedGoals.length>0&&<b className="completed-goal-dot"/>}{day.missedHabits.length>0&&<b className="missed-dot"/>}</i></button>:<span className="activity-calendar-empty" key={"empty-"+index}/>)}</div>
+   <div className="activity-calendar-legend"><span><i className="habit-dot"/>Звички</span><span><i className="goal-dot"/>Дії з цілями</span><span><i className="completed-goal-dot"/>Ціль завершено</span><span><i className="missed-dot"/>Пропуск</span></div>
+   {selectedActivity&&<div className="activity-day-detail"><div className="activity-day-detail-heading"><strong>{new Date(selectedActivity.date+"T12:00:00").toLocaleDateString("uk-UA",{weekday:"long",day:"numeric",month:"long"})}</strong><span>{selectedActivity.doneHabits.length+selectedActivity.goalCheckins.length+selectedActivity.goalUpdates.length+selectedActivity.completedGoals.length} подій</span></div>
+    {selectedActivity.doneHabits.map((name,index)=><div className="activity-event" key={"habit-"+index}><i className="habit-dot"/>Звичка виконана: {name}</div>)}
+    {selectedActivity.goalCheckins.map((name,index)=><div className="activity-event" key={"checkin-"+index}><i className="goal-dot"/>Щоденна дія: {name}</div>)}
+    {selectedActivity.goalUpdates.map((name,index)=><div className="activity-event" key={"update-"+index}><i className="goal-dot"/>Оновлено прогрес: {name}</div>)}
+    {selectedActivity.completedGoals.map((name,index)=><div className="activity-event" key={"completed-"+index}><i className="completed-goal-dot"/>Завершено ціль: {name}</div>)}
+    {selectedActivity.missedHabits.map((name,index)=><div className="activity-event activity-event-missed" key={"missed-"+index}><i className="missed-dot"/>Не виконано: {name}</div>)}
+    {selectedActivity.pendingHabits.map((name,index)=><div className="activity-event activity-event-pending" key={"pending-"+index}><i className="pending-dot"/>Ще очікує: {name}</div>)}
+    {selectedActivity.scheduled===0&&selectedActivity.doneHabits.length+selectedActivity.goalCheckins.length+selectedActivity.goalUpdates.length+selectedActivity.completedGoals.length===0&&<p className="chart-empty">На цей день немає запланованих звичок або зафіксованих дій. Це не обов’язково означає пропуск.</p>}
+    {selectedActivity.scheduled>0&&<p className="activity-scheduled-note">Звичок за планом: {selectedActivity.doneHabits.length} виконано, {selectedActivity.missedHabits.length} пропущено{selectedActivity.pendingHabits.length?", "+selectedActivity.pendingHabits.length+" ще очікує":""}.</p>}
+   </div>}
+  </section>
+
   <section className="data-card analytics-card"><div className="chart-heading"><h3>Середня оцінка</h3><span>із 10 балів</span></div>{scoreData.length?<div className="analytics-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={scoreData} margin={{top:8,right:8,left:-20,bottom:0}}><CartesianGrid stroke="var(--line)" strokeDasharray="3 4"/><XAxis dataKey="date" tick={{fill:'var(--muted)',fontSize:10}} axisLine={false} tickLine={false}/><YAxis domain={[0,10]} ticks={[0,2,4,6,8,10]} tick={{fill:'var(--muted)',fontSize:10}} axisLine={false} tickLine={false}/><Tooltip formatter={(value)=>[Number(value).toFixed(1),'Середня оцінка']} contentStyle={{background:'var(--card)',border:'1px solid var(--line)',borderRadius:12,color:'var(--text)'}}/><Line type="monotone" dataKey="average" stroke="var(--accent)" strokeWidth={2.5} dot={{r:3,fill:'var(--accent)'}} activeDot={{r:5}}/></LineChart></ResponsiveContainer></div>:<p className="chart-empty">Збережи перше оцінювання, щоб побачити динаміку.</p>}</section>
   <section className="data-card analytics-card"><div className="chart-heading"><h3>Індекс балансу</h3><span>зі 100</span></div>{balanceData.length?<div className="analytics-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={balanceData} margin={{top:8,right:8,left:-20,bottom:0}}><CartesianGrid stroke="var(--line)" strokeDasharray="3 4"/><XAxis dataKey="date" tick={{fill:'var(--muted)',fontSize:10}} axisLine={false} tickLine={false}/><YAxis domain={[0,100]} ticks={[0,25,50,75,100]} tick={{fill:'var(--muted)',fontSize:10}} axisLine={false} tickLine={false}/><Tooltip formatter={(value)=>[`${value}/100`,'Індекс балансу']} contentStyle={{background:'var(--card)',border:'1px solid var(--line)',borderRadius:12,color:'var(--text)'}}/><Line type="monotone" dataKey="balance" stroke="#7b9aa8" strokeWidth={2.5} dot={{r:3,fill:'#7b9aa8'}} activeDot={{r:5}}/></LineChart></ResponsiveContainer></div>:<p className="chart-empty">Індекс з’явиться після першого оцінювання.</p>}</section>
   <section className="data-card analytics-card"><div className="chart-heading"><h3>Оцінки сфер</h3><span>{latest?'останнє оцінювання':'немає даних'}</span></div>{categoryData.length?<div className="analytics-chart category-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={categoryData} layout="vertical" margin={{top:2,right:12,left:4,bottom:0}}><CartesianGrid stroke="var(--line)" horizontal={false}/><XAxis type="number" domain={[0,10]} ticks={[0,2,4,6,8,10]} tick={{fill:'var(--muted)',fontSize:10}} axisLine={false} tickLine={false}/><YAxis type="category" dataKey="name" width={92} tick={{fill:'var(--text)',fontSize:10}} axisLine={false} tickLine={false}/><Tooltip formatter={(value)=>[`${value}/10`,'Оцінка']} contentStyle={{background:'var(--card)',border:'1px solid var(--line)',borderRadius:12,color:'var(--text)'}}/><Bar dataKey="score" radius={[0,6,6,0]}>{categoryData.map((item,index)=><Cell key={index} fill={item.color}/>)}</Bar></BarChart></ResponsiveContainer></div>:<p className="chart-empty">Оціни сфери життя, щоб порівняти їх.</p>}</section>

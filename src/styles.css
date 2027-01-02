@@ -793,3 +793,59 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .metrics .balance-metric{padding-bottom:18px!important}
  .metrics .balance-metric .metric-progress-track{inset:0}
 }
+
+
+/* Dashboard refinement: consistent surfaces and a full-card balance indicator */
+.dashboard-metrics .metric-card,
+.dashboard-metrics .metric-card-button{
+  background:var(--card);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow,0 5px 20px rgba(0,0,0,.045));
+}
+.dashboard-metrics .metric-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  overflow:hidden;
+  min-height:122px;
+  padding:19px 17px;
+  border-radius:17px;
+}
+.dashboard-metrics .metric-card>span:first-child,
+.dashboard-metrics .metric-card-button>span:first-child{
+  color:var(--muted);
+  font-size:12px;
+  font-weight:600;
+}
+.dashboard-metrics .metric-card strong{position:relative;z-index:1;margin-top:9px;font-size:34px;letter-spacing:-1.3px}
+.dashboard-metrics .balance-metric{
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--accent) 23%,var(--card)) 0%,
+    color-mix(in srgb,var(--accent) 23%,var(--card)) var(--balance-fill),
+    var(--card) var(--balance-fill),
+    var(--card) 100%);
+}
+.dashboard-metrics .balance-metric>span:first-child,
+.dashboard-metrics .balance-metric>strong,
+.dashboard-metrics .balance-metric>.metric-caption{position:relative;z-index:1}
+.dashboard-metrics .balance-metric .metric-caption{margin-top:5px;color:var(--muted);font-size:10px;font-weight:550}
+.dashboard-expand-card>.metric-card-button{
+  min-height:122px;
+  padding:18px 16px;
+  border-radius:17px;
+  background:var(--card);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow,0 5px 20px rgba(0,0,0,.045));
+}
+.dashboard-expand-card>.metric-card-button strong{font-size:31px}
+.category-bar-button .category-meter>span{opacity:1!important;filter:none!important}
+.category-bar-button .category-meter-wrap{min-height:48px;border-radius:12px}
+.category-bar-button .category-meter-label{font-size:12px;font-weight:700}
+.category-row-inline{padding:4px 0;border-bottom:0}
+.section>.section-head{margin-bottom:5px}
+@media(max-width:390px){
+  .dashboard-metrics .metric-card,.dashboard-expand-card>.metric-card-button{min-height:112px;padding:15px 13px;border-radius:15px}
+  .dashboard-metrics .metric-card strong{font-size:31px}
+  .category-bar-button .category-meter-wrap{min-height:45px}
+}

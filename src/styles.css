@@ -1489,3 +1489,88 @@ button:not(:disabled):active{transform:scale(.985);filter:brightness(.98)}
  .dashboard-expand-card>.metric-card-button>strong{font-size:22px}
 }
 .wheel-reset-button{margin:0 0 12px}
+
+
+/* Larger, consistent typography across every analytics/statistics block */
+.analytics-grid .chart-heading h3,
+.analytics-reorder-grid .chart-heading h3,
+.analytics-comparison .chart-heading h3,
+.analytics-goal-summary .chart-heading h3,
+.analytics-insights .chart-heading h3{
+ font-size:16px;
+ line-height:1.35;
+}
+.analytics-grid .chart-heading>span,
+.analytics-reorder-grid .chart-heading>span,
+.analytics-comparison .chart-heading>span,
+.analytics-goal-summary .chart-heading>span,
+.analytics-insights .chart-heading>span{
+ font-size:12px;
+ line-height:1.35;
+}
+.comparison-grid>div>span,
+.goal-analytics-grid>div>span,
+.goal-movement-grid>div>span{
+ font-size:12px;
+ line-height:1.4;
+}
+.comparison-grid strong,
+.goal-analytics-grid strong,
+.goal-movement-grid strong{
+ font-size:23px;
+ line-height:1.2;
+}
+.comparison-grid small,
+.goal-analytics-grid small,
+.goal-movement-grid small{
+ font-size:11px;
+ line-height:1.4;
+}
+.analytics-warning,
+.analytics-insight-item{
+ font-size:14px;
+ line-height:1.5;
+}
+.habit-analytics-heading strong,
+.habit-analytics-heading b,
+.category-change-row,
+.category-change-row strong{
+ font-size:14px;
+ line-height:1.4;
+}
+.habit-analytics-meta,
+.assessment-history-row,
+.analytics-grid .chart-empty{
+ font-size:13px;
+ line-height:1.45;
+}
+.analytics-grid .chart-empty{font-size:14px}
+.analytics-card{padding:19px 16px}
+.analytics-grid svg text{font-size:12px}
+
+/* Life-area bars on the dashboard: improve label and percentage legibility */
+.category-bar-button .category-meter-wrap{min-height:50px}
+.category-bar-button .category-meter-label{
+ font-size:15px;
+ font-weight:700;
+ left:15px;
+}
+.category-bar-button .category-meter-wrap>b{
+ font-size:14px;
+ right:36px;
+}
+.category-bar-button .category-chevron{width:17px;height:17px}
+@media(max-width:390px){
+ .comparison-grid>div>span,
+ .goal-analytics-grid>div>span,
+ .goal-movement-grid>div>span{font-size:11px}
+ .comparison-grid strong,
+ .goal-analytics-grid strong,
+ .goal-movement-grid strong{font-size:21px}
+ .comparison-grid small,
+ .goal-analytics-grid small,
+ .goal-movement-grid small{font-size:10px}
+ .category-bar-button .category-meter-wrap{min-height:48px}
+ .category-bar-button .category-meter-label{font-size:14px;left:12px}
+ .category-bar-button .category-meter-wrap>b{font-size:13px;right:34px}
+}

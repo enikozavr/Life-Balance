@@ -9,3 +9,49 @@ export async function setGoalProgress(goal: Goal, progress: number, note = '') {
     await db.goalProgressHistory.add({ id: newId(), goalId: goal.id, progress: value, changedAt: new Date().toISOString(), note } satisfies GoalProgress);
   });
 }
+
+export function goalDailyStats(goal: Goal, history: GoalProgress[], today: string) {
+  const start = goal.startDate ?? goal.createdAt.slice(0, 10);
+  const end = goal.deadline;
+  const lastDay = end && end < today ? end : today;
+  const totalDays = start <= lastDay
+    ? Math.floor((new Date(`${lastDay}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / 86400000) + 1
+    : 0;
+  const checkins = history.filter(item =>
+    item.goalId === goal.id &&
+    item.kind === 'daily-checkin' &&
+    !!item.date &&
+    item.date >= start &&
+    (!end || item.date <= end) &&
+    item.date <= today
+  );
+  const completedDates = new Set(checkins.map(item => item.date));
+  return {
+    doneToday: completedDates.has(today),
+    inRange: today >= start && (!end || today <= end),
+    startDate: start,
+    endDate: end,
+    completedDays: completedDates.size,
+    totalDays,
+    rate: totalDays ? Math.round(completedDates.size / totalDays * 100) : 0,
+    todayRecord: checkins.find(item => item.date === today)
+  };
+}
+export async function toggleGoalDailyCompletion(goal: Goal, today: string) {
+  const records = await db.goalProgressHistory.where('goalId').equals(goal.id).toArray();
+  const existing = records.find(item => item.kind === 'daily-checkin' && item.date === today);
+  if (existing) {
+    await db.goalProgressHistory.delete(existing.id);
+    return false;
+  }
+  await db.goalProgressHistory.add({
+    id: newId(),
+    goalId: goal.id,
+    progress: goal.progress,
+    changedAt: new Date().toISOString(),
+    note: 'Щоденне виконання',
+    kind: 'daily-checkin',
+    date: today
+  });
+  return true;
+}

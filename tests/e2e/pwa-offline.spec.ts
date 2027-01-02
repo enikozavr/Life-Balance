@@ -8,15 +8,12 @@ test('production PWA opens offline and keeps local data after reload', async ({ 
   await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) throw new Error('Service Worker is not supported');
     await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((resolve, reject) => {
-        const timeout = window.setTimeout(() => reject(new Error('Service Worker did not take control')), 10000);
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          window.clearTimeout(timeout);
-          resolve();
-        }, { once: true });
-      });
-    }
+  });
+  // The first visit installs the worker; a second navigation is needed before
+  // the page is controlled when clientsClaim is not enabled.
+  await page.reload();
+  await page.evaluate(() => {
+    if (!navigator.serviceWorker.controller) throw new Error('Service Worker did not control the reloaded page');
   });
 
   await page.getByRole('button', { name: 'Цілі', exact: true }).click();

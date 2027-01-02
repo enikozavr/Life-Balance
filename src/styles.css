@@ -849,3 +849,38 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
   .dashboard-metrics .metric-card strong{font-size:31px}
   .category-bar-button .category-meter-wrap{min-height:45px}
 }
+
+
+/* Habit editor */
+.habit-editor-modal{
+ width:min(100%,520px);
+ max-height:min(90dvh,820px);
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+.habit-editor-modal h2{margin:0 0 18px;font-size:23px}
+.habit-editor-modal .weekday-picker{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ border:0;
+ padding:8px 0;
+ margin:6px 0 12px;
+}
+.habit-editor-modal .weekday-picker legend{font-size:13px;font-weight:650;margin-bottom:8px}
+.habit-editor-modal .weekday-picker label{
+ display:flex;
+ align-items:center;
+ gap:6px;
+ min-width:48px;
+ justify-content:center;
+ padding:9px 10px;
+ border:1px solid var(--line);
+ border-radius:11px;
+ background:var(--card);
+ color:var(--text);
+ font-size:12px;
+}
+.habit-editor-modal .weekday-picker input{width:17px;height:17px;accent-color:var(--accent)}
+.habit-editor-modal .goal-field textarea{min-height:72px}
+@media(max-width:390px){.habit-editor-modal{padding:18px}}

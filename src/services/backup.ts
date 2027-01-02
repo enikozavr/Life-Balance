@@ -15,7 +15,7 @@ async function snapshot(): Promise<BackupData> {
   for (const name of tableNames) {
     const rows = await (db as any)[name].toArray();
     // Internal restore checkpoints are intentionally not nested inside exports.
-    data[name] = name === 'backupHistory' ? rows.map((row: any) => ({ id: row.id, createdAt: row.createdAt, kind: row.kind, recordCount: row.recordCount })) : rows;
+    data[name] = name === 'backupHistory' ? rows.filter((row: any) => row.kind !== 'internal').map((row: any) => ({ id: row.id, createdAt: row.createdAt, kind: row.kind, recordCount: row.recordCount })) : rows;
   }
   return data;
 }

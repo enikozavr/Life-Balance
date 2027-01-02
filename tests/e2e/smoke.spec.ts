@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test('loads the dashboard and opens the Wheel and Settings', async ({ page }) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(5000);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Почни з розуміння себе.' })).toBeVisible();
 

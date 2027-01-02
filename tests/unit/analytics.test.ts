@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitOverview, habitOverviewRange, habitBreakdown, goalOverview, previousPeriodRange, periodStart } from '../../src/services/analytics';
+import { habitOverview, habitOverviewRange, habitBreakdown, goalOverview, goalHistoryAnalytics, previousPeriodRange, periodStart } from '../../src/services/analytics';
 import type { Habit, HabitCompletion, Goal } from '../../src/types/domain';
 
 const dailyHabit:Habit={id:'h1',title:'Daily',description:'',categoryId:null,startDate:'2026-12-01',frequency:'daily',weekdays:[],active:true,reminderTime:null};
@@ -41,5 +41,32 @@ describe('goalOverview',()=>{
    {id:'g3',title:'Planned',description:'',categoryId:null,createdAt:'2026-12-01',deadline:'2027-02-01',priority:'medium',status:'planned',progress:0,archived:false}
   ];
   expect(goalOverview(goals,new Date(2027,0,2,12))).toEqual({total:3,active:2,completed:1,planned:1,inProgress:1,paused:0,cancelled:0,overdue:1,averageProgress:20});
+ });
+});
+
+
+describe('goal history analytics',()=>{
+ const goal:Goal={id:'g1',title:'Finish course',description:'',categoryId:null,createdAt:'2026-11-01T10:00:00.000Z',startDate:'2026-11-01',deadline:'2026-12-01',priority:'high',status:'completed',progress:100,archived:false};
+ it('counts completed goals and calculates elapsed days from real completion events',()=>{
+  const history=[
+   {id:'p1',goalId:'g1',progress:40,changedAt:'2026-11-10T10:00:00.000Z',note:'',kind:'progress' as const},
+   {id:'p2',goalId:'g1',progress:100,changedAt:'2026-11-21T10:00:00.000Z',note:'',kind:'progress' as const},
+   {id:'s1',goalId:'g1',progress:100,changedAt:'2026-11-21T10:00:00.000Z',note:'',kind:'status-change' as const,previousStatus:'in-progress' as const,newStatus:'completed' as const}
+  ];
+  expect(goalHistoryAnalytics([goal],history,'month',new Date(2026,10,30,12))).toMatchObject({completedInPeriod:1,averageCompletionDays:20,postponements:0,staleGoals:[]});
+ });
+ it('counts only deadline extensions and identifies inactive active goals',()=>{
+  const active={...goal,id:'g2',title:'Learn piano',createdAt:'2026-10-01T10:00:00.000Z',startDate:'2026-10-01',deadline:'2026-11-01',status:'in-progress' as const,progress:25};
+  const history=[
+   {id:'d1',goalId:'g2',progress:25,changedAt:'2026-10-20T10:00:00.000Z',note:'',kind:'deadline-change' as const,previousDeadline:'2026-11-01',newDeadline:'2026-11-15'},
+   {id:'d2',goalId:'g2',progress:25,changedAt:'2026-10-22T10:00:00.000Z',note:'',kind:'deadline-change' as const,previousDeadline:'2026-11-15',newDeadline:'2026-11-10'}
+  ];
+  const result=goalHistoryAnalytics([active],history,'all',new Date(2027,0,2,12));
+  expect(result.postponements).toBe(1);
+  expect(result.staleGoals).toHaveLength(1);
+  expect(result.staleGoals[0]).toMatchObject({goal:{id:'g2'},daysSinceUpdate:72});
+ });
+ it('does not infer completion dates for completed goals with no history',()=>{
+  expect(goalHistoryAnalytics([goal],[],'all',new Date(2027,0,2,12)).completedInPeriod).toBe(0);
  });
 });

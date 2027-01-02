@@ -737,3 +737,23 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 :root[data-theme="dark"][data-accent="indigo"]{--accent:#8798ff;--accent-strong:#aab5ff;--accent-soft:rgba(135,152,255,.24);--tint:rgba(135,152,255,.15)}
 :root[data-accent="lime"]{--accent:#83b83e;--accent-strong:#65972a;--accent-soft:rgba(131,184,62,.22);--tint:rgba(131,184,62,.14)}
 :root[data-theme="dark"][data-accent="lime"]{--accent:#a5d866;--accent-strong:#c0e98f;--accent-soft:rgba(165,216,102,.24);--tint:rgba(165,216,102,.15)}
+
+
+/* Dashboard sphere colors are identical in light and dark themes */
+.category-bar-button .category-meter>span{opacity:1!important;filter:none!important;mix-blend-mode:normal}
+.category-bar-button .category-meter-wrap{background:rgba(128,128,128,.10)!important}
+:root[data-theme="dark"] .category-bar-button .category-meter-wrap{background:rgba(128,128,128,.10)!important}
+.dashboard-expand-metrics{align-items:start}
+.dashboard-expand-card{min-width:0;display:grid;gap:7px;align-content:start}
+.dashboard-expand-card>.metric-card-button{min-height:118px}
+.dashboard-expand-card>.metric-card-button strong{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dashboard-expand-chevron{width:17px;height:17px;flex:none;opacity:.65;transition:transform .2s ease}
+.dashboard-expand-chevron.is-expanded{transform:rotate(180deg)}
+.dashboard-inline-list{display:grid;gap:7px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--shadow);animation:category-detail-in .18s ease both}
+.dashboard-inline-item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:5px 0}
+.dashboard-inline-item+.dashboard-inline-item{border-top:1px solid var(--line);padding-top:10px}
+.dashboard-inline-title{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:620;line-height:1.35;color:var(--text)}
+.dashboard-inline-action{flex:none;min-height:34px!important;padding:7px 10px!important;border-radius:10px!important;font-size:10px!important;white-space:nowrap}
+.dashboard-inline-empty{margin:0;padding:7px 0;color:var(--muted);font-size:11px;line-height:1.4}
+@media(max-width:390px){.dashboard-expand-card>.metric-card-button{min-height:108px}.dashboard-inline-list{padding:8px}.dashboard-inline-item{gap:5px}.dashboard-inline-action{padding:7px 8px!important;font-size:9px!important}}
+@media(prefers-reduced-motion:reduce){.dashboard-expand-chevron,.dashboard-inline-list{transition:none;animation:none}}

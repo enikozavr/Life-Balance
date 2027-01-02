@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 test('loads the dashboard and opens the Wheel and Settings', async ({ page }) => {
   test.setTimeout(60000);
   page.setDefaultTimeout(5000);
+  page.on('pageerror', error => console.log('[browser pageerror]', error.stack ?? error.message));
+  page.on('console', message => { if (message.type() === 'error') console.log('[browser console error]', message.text()); });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Почни з розуміння себе.' })).toBeVisible();
 

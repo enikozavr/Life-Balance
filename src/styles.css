@@ -1094,3 +1094,31 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  .goal-analytics-grid>div{padding:9px 7px}
  .goal-analytics-grid strong{font-size:19px}
 }
+
+
+/* Goal analytics: completion pace, deadline changes and stale work */
+.analytics-goal-movement,.analytics-goal-history{padding:16px}
+.goal-movement-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.goal-movement-grid>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:12px 9px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.goal-movement-grid strong{font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.goal-movement-grid span{color:var(--muted);font-size:10px;line-height:1.35}
+.stale-goals{display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stale-goals h4{margin:0 0 2px;font-size:12px}
+.stale-goal-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0}
+.stale-goal-row strong{min-width:0;overflow-wrap:anywhere;font-size:11px}
+.stale-goal-row span{flex:none;color:var(--muted);font-size:10px}
+.goal-history-analytics{display:grid;gap:12px}
+.goal-history-analytics-row{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.goal-history-analytics-row:last-child{border-bottom:0}
+.goal-history-analytics-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.goal-history-analytics-heading strong{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.goal-history-analytics-heading b{flex:none;font-size:13px;font-variant-numeric:tabular-nums}
+.goal-history-analytics-row .goal-chart{margin-top:0}
+@media(max-width:390px){
+ .analytics-goal-movement,.analytics-goal-history{padding:13px 11px}
+ .goal-movement-grid{gap:5px}
+ .goal-movement-grid>div{padding:10px 7px}
+ .goal-movement-grid strong{font-size:20px}
+ .goal-movement-grid span{font-size:9px}
+ .stale-goal-row{align-items:flex-start;flex-direction:column;gap:3px}
+}

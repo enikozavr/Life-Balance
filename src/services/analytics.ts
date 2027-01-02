@@ -1,5 +1,5 @@
 import type { Habit, HabitCompletion, WheelAssessment, Goal } from '../types/domain';
-import { habitStats } from './habits';
+import { isHabitScheduled, localDateKey } from './habits';
 export type AnalyticsPeriod = 'week' | 'month' | 'quarter' | 'year' | 'all';
 export function periodStart(period: AnalyticsPeriod, now = new Date()): Date | null {
   if (period === 'all') return null;
@@ -14,11 +14,23 @@ export function filterAssessments(assessments: WheelAssessment[], period: Analyt
   const start = periodStart(period, now);
   return assessments.filter(item => !start || new Date(item.assessedAt) >= start).slice().sort((a, b) => a.assessedAt.localeCompare(b.assessedAt));
 }
-export function habitOverview(habits: Habit[], completions: HabitCompletion[], now = new Date()) {
+export function habitOverview(habits: Habit[], completions: HabitCompletion[], now = new Date(), period: AnalyticsPeriod = 'all') {
   const active = habits.filter(habit => habit.active);
-  const stats = active.map(habit => habitStats(habit, completions, now));
-  const scheduled = stats.reduce((sum, item) => sum + item.scheduled, 0);
-  const done = stats.reduce((sum, item) => sum + item.done, 0);
+  const periodStartDate = periodStart(period, now);
+  const todayKey = localDateKey(now);
+  const completionKeys = new Set(completions.filter(item => item.completed).map(item => `${item.habitId}|${item.localDate}`));
+  let scheduled = 0;
+  let done = 0;
+  for (const habit of active) {
+    const habitStart = new Date(`${habit.startDate}T12:00:00`);
+    const cursor = new Date(Math.max(habitStart.getTime(), periodStartDate?.getTime() ?? habitStart.getTime()));
+    const end = new Date(`${todayKey}T12:00:00`);
+    for (; cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
+      if (!isHabitScheduled(habit, cursor)) continue;
+      scheduled++;
+      if (completionKeys.has(`${habit.id}|${localDateKey(cursor)}`)) done++;
+    }
+  }
   return { activeCount: active.length, scheduled, done, rate: scheduled ? Math.round(done / scheduled * 100) : 0 };
 }
 export function goalOverview(goals: Goal[]) {

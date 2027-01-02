@@ -162,6 +162,7 @@ function AnalyticsCharts({assessments,categories,habits,completions,goals,period
   const start=periodStart(period)??new Date(`${earliest}T12:00:00`);
   const cursor=new Date(Math.max(start.getTime(),new Date(`${earliest}T12:00:00`).getTime()));
   const end=new Date();end.setHours(12,0,0,0);
+  const todayKey=localDateKey(end);
   const completed=new Set(completions.filter(c=>c.completed).map(c=>`${c.habitId}|${c.localDate}`));
   const buckets=new Map<string,{label:string;scheduled:number;done:number}>();
   for(;cursor<=end;cursor.setDate(cursor.getDate()+1)){
@@ -176,8 +177,10 @@ function AnalyticsCharts({assessments,categories,habits,completions,goals,period
    const point=buckets.get(bucket)??{label,scheduled:0,done:0};
    for(const habit of active){
     if(habit.startDate>key||!isHabitScheduled(habit,cursor))continue;
+    const isDone=completed.has(`${habit.id}|${key}`);
+    if(key===todayKey&&!isDone)continue;
     point.scheduled++;
-    if(completed.has(`${habit.id}|${key}`))point.done++;
+    if(isDone)point.done++;
    }
    buckets.set(bucket,point);
   }

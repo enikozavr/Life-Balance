@@ -23,7 +23,7 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await firstCategoryRow.locator('button[aria-label^="Редагувати "]').first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByLabel('Власний колір сфери')).toBeVisible();
-  await page.getByRole('button', { name: 'Колір #F2A541' }).click();
+  await page.getByRole('button', { name: 'Колір #FF9F1C' }).click();
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await page.waitForTimeout(500);
   console.log('[category save status]', await page.getByRole('status').textContent().catch(() => 'no status'));

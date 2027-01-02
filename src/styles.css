@@ -1435,3 +1435,57 @@ button:not(:disabled):active{transform:scale(.985);filter:brightness(.98)}
 }
 
 .danger-zone{border-color:rgba(180,35,24,.28)}.danger-zone h3{color:var(--text)}.danger-zone p{color:var(--muted);font-size:13px;line-height:1.5}.danger{border:0;border-radius:15px;padding:14px 18px;font-size:14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#b42318;color:#fff}.danger:active{background:#8f1c13}
+
+
+/* Dashboard: unify the four overview cards */
+.dashboard-insights .dashboard-insight-card,
+.dashboard-expand-metrics .dashboard-expand-card>.metric-card-button{
+ min-height:120px;
+ height:120px;
+ box-sizing:border-box;
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:7px;
+ padding:14px 13px;
+}
+.dashboard-insight-card .dashboard-insight-label,
+.dashboard-expand-card>.metric-card-button>span:first-child{
+ font-size:11px;
+ line-height:1.3;
+ font-weight:650;
+}
+.dashboard-insight-card strong,
+.dashboard-expand-card>.metric-card-button>strong{
+ width:100%;
+ min-width:0;
+ margin-top:auto;
+ font-size:13px;
+ line-height:1.3;
+ font-weight:650;
+ overflow-wrap:anywhere;
+}
+.dashboard-insight-card>b,
+.dashboard-expand-card>.metric-card-button>strong{
+ font-variant-numeric:tabular-nums;
+}
+.dashboard-insight-card>b{font-size:25px;line-height:1;font-weight:750}
+.dashboard-expand-card>.metric-card-button>strong{font-size:25px;line-height:1}
+.dashboard-expand-card>.metric-card-button>strong small{font-size:14px}
+.dashboard-expand-card>.metric-card-button .dashboard-metric-note{
+ margin-top:0;
+ font-size:10px;
+ line-height:1.3;
+}
+@media(max-width:390px){
+ .dashboard-insights .dashboard-insight-card,
+ .dashboard-expand-metrics .dashboard-expand-card>.metric-card-button{
+  min-height:112px;
+  height:112px;
+  padding:12px 10px;
+ }
+ .dashboard-insight-card>b,
+ .dashboard-expand-card>.metric-card-button>strong{font-size:22px}
+}
+.wheel-reset-button{margin:0 0 12px}

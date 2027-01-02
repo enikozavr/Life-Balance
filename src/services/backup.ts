@@ -22,27 +22,28 @@ async function snapshot(): Promise<BackupData> {
   });
   return data;
 }
-export async function exportBackupFile() {
+export async function prepareBackupFile(): Promise<File> {
   const payload = { format: 'life-balance-backup' as const, version: 1 as const, createdAt: new Date().toISOString(), data: await snapshot() };
-  const file: BackupEnvelope = { ...payload, checksum: await digest(payload) };
+  const envelope: BackupEnvelope = { ...payload, checksum: await digest(payload) };
   const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.json`;
-  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
-  // Prefer the native share sheet on iOS so the user can save to Files, AirDrop, or iCloud Drive.
+  return new File([JSON.stringify(envelope, null, 2)], filename, { type: 'application/json' });
+}
+
+// Call this directly from a fresh user click. Do not await database work before navigator.share().
+export async function deliverBackupFile(file: File): Promise<'shared' | 'downloaded'> {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    const sharedFile = new File([blob], filename, { type: 'application/json' });
-    const shareData: ShareData = { files: [sharedFile], title: 'Life Balance — резервна копія' };
-    if (!navigator.canShare || navigator.canShare({ files: [sharedFile] })) {
-      await navigator.share(shareData);
-      return;
+    if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Life Balance — резервна копія' });
+      return 'shared';
     }
   }
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = file.name;
   a.click();
-  // Safari may start consuming the download asynchronously; revoke after the click has settled.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return 'downloaded';
 }
 const primaryKeys: Record<TableName, string> = {
   categories: 'id', wheelAssessments: 'id', goals: 'id', goalProgressHistory: 'id',

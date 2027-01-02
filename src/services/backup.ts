@@ -69,7 +69,7 @@ export async function restoreBackup(backup: BackupEnvelope, mode: 'replace'|'mer
       recordCount += rows.length;
     }
     await db.backupHistory.where('kind').equals('internal').delete();
-    await db.backupHistory.add({ id: newId(), createdAt: new Date().toISOString(), kind: 'internal', recordCount, snapshot: current });
+    await db.backupHistory.add({ id: newId(), createdAt: new Date().toISOString(), kind: 'internal', recordCount, snapshot: current, checksum: await digest(current) });
     if (mode === 'replace') {
       for (const name of tableNames) if (name !== 'backupHistory') await (db as any)[name].clear();
     }
@@ -85,16 +85,30 @@ export async function restoreLatestCheckpoint() {
   const checkpoints = await db.backupHistory.where('kind').equals('internal').toArray();
   const checkpoint = checkpoints.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (!checkpoint?.snapshot || typeof checkpoint.snapshot !== 'object') throw new Error('Контрольної копії для відновлення немає.');
+  const snapshot = checkpoint.snapshot as Partial<BackupData>;
+  for (const name of tableNames) {
+    if (name === 'backupHistory') continue;
+    const rows = snapshot[name];
+    if (!Array.isArray(rows)) throw new Error(`Контрольна копія пошкоджена: ${name}.`);
+    const key = primaryKeys[name];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (!row || typeof row !== 'object' || typeof row[key] !== 'string' || !row[key].trim() || seen.has(row[key])) {
+        throw new Error(`Контрольна копія пошкоджена: некоректні записи в ${name}.`);
+      }
+      seen.add(row[key]);
+    }
+  }
+  // Older checkpoints remain restorable; new checkpoints also carry a SHA-256 integrity check.
+  if (checkpoint.checksum && await digest(snapshot) !== checkpoint.checksum) throw new Error('Контрольна копія пошкоджена: контрольна сума не збігається.');
   const tables = tableNames.filter(name => name !== 'backupHistory').map(name => (db as any)[name]);
   await db.transaction('rw', tables as any, async () => {
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
-      const rows = (checkpoint.snapshot as any)[name];
-      if (!Array.isArray(rows)) throw new Error(`Контрольна копія пошкоджена: ${name}.`);
     }
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
-      const rows = (checkpoint.snapshot as any)[name] as any[];
+      const rows = snapshot[name] as any[];
       await (db as any)[name].clear();
       if (rows.length) await (db as any)[name].bulkPut(rows);
     }

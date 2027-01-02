@@ -5,8 +5,8 @@ export interface WheelAssessment { id: UUID; assessedAt: string; values: Assessm
 export type GoalStatus = 'planned'|'in-progress'|'completed'|'paused'|'cancelled';
 export type Priority = 'low'|'medium'|'high';
 export interface GoalReminder { enabled: boolean; frequency: 'daily'|'weekdays'|'weekly'|'monthly'; time: string; weekdays: number[]; dayOfMonth: number }
-export interface Goal { id: UUID; title: string; description: string; categoryId: UUID|null; createdAt: string; deadline: string|null; priority: Priority; status: GoalStatus; progress: number; archived: boolean; reminder?: GoalReminder }
-export interface GoalProgress { id: UUID; goalId: UUID; progress: number; changedAt: string; note: string }
+export interface Goal { id: UUID; startDate?: string; title: string; description: string; categoryId: UUID|null; createdAt: string; deadline: string|null; priority: Priority; status: GoalStatus; progress: number; archived: boolean; reminder?: GoalReminder }
+export interface GoalProgress { id: UUID; goalId: UUID; progress: number; changedAt: string; note: string; kind?: 'progress'|'daily-checkin'; date?: string }
 export type HabitFrequency = 'daily'|'several-weekly'|'weekdays'|'weekly'|'monthly';
 export interface Habit { id: UUID; title: string; description: string; categoryId: UUID|null; startDate: string; frequency: HabitFrequency; weekdays: number[]; active: boolean; reminderTime: string|null }
 export interface HabitCompletion { id: UUID; habitId: UUID; localDate: string; completed: boolean; updatedAt: string }

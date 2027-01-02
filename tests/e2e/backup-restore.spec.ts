@@ -1,5 +1,15 @@
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { decryptBackupEnvelope } from '../../src/services/backup';
+
+const exportPassword = 'backup password for tests';
+
+async function prepareExport(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await page.getByLabel('Пароль', { exact: true }).fill(exportPassword);
+  await page.getByLabel('Підтвердження пароля').fill(exportPassword);
+  await page.getByRole('button', { name: 'Зашифрувати' }).click();
+}
 
 function makeBackup() {
   const payload = {
@@ -100,13 +110,22 @@ test('exports a complete backup through the native share-sheet integration', asy
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
-  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await prepareExport(page);
   await expect(page.getByRole('button', { name: 'Зберегти файл' })).toBeVisible();
   await page.getByRole('button', { name: 'Зберегти файл' }).click();
   await expect(page.getByRole('status')).toContainText('Резервну копію передано в меню поширення.');
   const shared = await page.evaluate(() => (window as any).__sharedBackup);
-  expect(shared.name).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  const backup = JSON.parse(shared.content);
+  expect(shared.name).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.lbbackup$/);
+  const encrypted = JSON.parse(shared.content);
+  expect(encrypted).toMatchObject({
+    format: 'life-balance-backup-encrypted',
+    version: 1,
+    kdf: 'PBKDF2',
+    hash: 'SHA-256',
+    cipher: 'AES-GCM',
+  });
+  expect(shared.content).not.toContain('Тестова сфера');
+  const backup = await decryptBackupEnvelope(encrypted, exportPassword);
   expect(backup).toMatchObject({ format: 'life-balance-backup', version: 1 });
   expect(backup.checksum).toMatch(/^[a-f0-9]{64}$/);
   expect(backup.data.categories.length).toBeGreaterThan(0);
@@ -122,13 +141,13 @@ test('keeps the prepared backup available when the user cancels the iOS share sh
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
-  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await prepareExport(page);
   await page.getByRole('button', { name: 'Зберегти файл' }).click();
   await expect(page.getByRole('status')).toContainText('Збереження скасовано.');
   await expect(page.getByRole('button', { name: 'Зберегти файл' })).toBeVisible();
 });
 
-test('falls back to a JSON download when native file sharing is unavailable', async ({ page }) => {
+test('falls back to an encrypted backup download when native file sharing is unavailable', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
     Object.defineProperty(navigator, 'canShare', { configurable: true, value: undefined });
@@ -136,8 +155,8 @@ test('falls back to a JSON download when native file sharing is unavailable', as
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Підготувати резервну копію' }).click();
+  await prepareExport(page);
   await page.getByRole('button', { name: 'Зберегти файл' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^life-balance-backup-\d{4}-\d{2}-\d{2}\.lbbackup$/);
 });

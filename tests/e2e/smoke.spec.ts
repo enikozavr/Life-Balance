@@ -64,3 +64,11 @@ test('keeps button feedback brief and disables it for reduced motion', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await transitionDuration()).toBe(0);
 });
+
+test('dashboard excludes duplicate assessment summaries and wheel', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Середня оцінка', { exact: true })).toBeHidden();
+  await expect(page.getByText('Баланс', { exact: true })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Колесо життя' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Динаміка оцінювань' })).toBeHidden();
+});

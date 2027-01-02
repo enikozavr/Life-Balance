@@ -9,6 +9,8 @@ test('creates and edits a habit schedule', async ({ page }) => {
   await page.getByRole('button', { name: 'Звички', exact: true }).click();
   await page.getByRole('button', { name: 'Додати звичку' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  const habitModal = page.getByRole('dialog');
+  expect(await habitModal.evaluate(element => getComputedStyle(element).overflowY)).toBe('auto');
   await page.getByLabel('Назва').fill('Читати 10 хвилин');
   await page.getByLabel('Частота').selectOption('several-weekly');
   await expect(page.getByLabel('Пн')).toBeChecked();

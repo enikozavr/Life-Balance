@@ -857,7 +857,22 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
  max-height:min(90dvh,820px);
  overflow-y:auto;
  overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ touch-action:pan-y;
 }
+.habit-editor-backdrop{
+ align-items:flex-start;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ height:var(--visible-viewport-height,100dvh);
+ top:var(--visible-viewport-top,0);
+ bottom:auto;
+}
+.habit-editor-modal{margin:0 auto}
+.habit-editor-modal .goal-field input,
+.habit-editor-modal .goal-field textarea,
+.habit-editor-modal .goal-field select{min-height:46px;font-size:16px!important;-webkit-text-size-adjust:100%}
+.habit-editor-modal .goal-field textarea{resize:vertical}
 .habit-editor-modal h2{margin:0 0 18px;font-size:23px}
 .habit-editor-modal .weekday-picker{
  display:flex;
@@ -1056,7 +1071,12 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 .analytics-comparison,.analytics-goal-summary,.analytics-insights{padding:16px}
 .analytics-reorder-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .analytics-reorder-hint{display:flex;align-items:center;gap:6px;margin:-8px 0 -7px;color:var(--muted);font-size:11px;line-height:1.4}
-.analytics-draggable-block{position:relative;min-width:0;cursor:grab;transition:opacity .14s ease,transform .14s ease}
+.assessment-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+.assessment-history-row:last-child{border-bottom:0}
+.assessment-history-row>span{color:var(--muted)}
+.assessment-history-row strong{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.assessment-history-row strong small{display:block;margin-top:3px;color:var(--muted);font-size:9px;font-weight:500}
+.analytics-draggable-block{position:relative;min-width:0;cursor:grab;touch-action:pan-y;transition:opacity .14s ease,transform .14s ease}
 .analytics-draggable-block:active{cursor:grabbing}
 .analytics-draggable-block.is-dragging{z-index:2;opacity:.72;transform:scale(.99)}
 .analytics-draggable-block>.data-card{height:100%;padding-top:34px}

@@ -67,10 +67,11 @@ test('rejects a corrupted backup without changing existing data', async ({ page 
   await page.getByRole('button', { name: 'Додати ціль' }).click();
   await page.getByLabel('Назва цілі').fill('Залишити на місці');
   await page.getByRole('button', { name: 'Зберегти ціль' }).click();
+  await page.getByRole('button', { name: 'Головна' }).click();
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
 
   const corrupted = JSON.parse(makeBackup());
   corrupted.data.categories[0].name = 'Підмінена сфера';
-  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'corrupted-backup.json',
     mimeType: 'application/json',

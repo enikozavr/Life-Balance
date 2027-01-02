@@ -1,2 +1,14 @@
 import { test, expect } from '@playwright/test';
-test('loads the Ukrainian Life Balance shell and opens Wheel', async ({ page }) => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Life Balance' })).toBeVisible(); await page.getByRole('button', { name: 'Колесо' }).click(); await expect(page.getByRole('heading', { name: 'Оціни сфери життя' })).toBeVisible(); await expect(page.getByRole('slider', { name: 'Оцінка: Здоров’я та фізична форма' })).toBeVisible(); });
+
+test('loads the dashboard and opens the Wheel and Settings', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Почни з розуміння себе.' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Колесо' }).click();
+  await expect(page.getByRole('heading', { name: 'Оціни сфери життя' })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Оцінка: Здоров’я і фізичний стан' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Налаштування' }).click();
+  await expect(page.getByRole('heading', { name: 'Налаштування' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Тема оформлення' })).toBeVisible();
+});

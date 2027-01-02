@@ -8,7 +8,7 @@ test('loads the dashboard and opens the Wheel and Settings', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Оціни сфери життя' })).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Оцінка: Здоров’я і фізичний стан' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Налаштування' }).click();
+  await page.getByRole('button', { name: 'Відкрити налаштування' }).click();
   await expect(page.getByRole('heading', { name: 'Налаштування' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Тема оформлення' })).toBeVisible();
 });

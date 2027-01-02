@@ -98,7 +98,7 @@ export interface GoalHistoryAnalytics {
 export function goalHistoryAnalytics(goals:Goal[],history:GoalProgress[],period:AnalyticsPeriod='all',now=new Date()):GoalHistoryAnalytics{
   const visible=goals.filter(goal=>!goal.archived);
   const start=periodStart(period,now);
-  const isInPeriod=(event:GoalProgress)=>!start||new Date(event.changedAt)>=start;
+  const isInPeriod=(event:GoalProgress)=>!start||localDateKey(new Date(event.changedAt))>=localDateKey(start);
   const completionEvents:GoalProgress[]=[];
   for(const goal of visible){
     const events=history.filter(item=>item.goalId===goal.id&&item.kind!=='daily-checkin').slice().sort((x,y)=>x.changedAt.localeCompare(y.changedAt));

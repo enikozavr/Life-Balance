@@ -5,7 +5,7 @@ import { calculateWheelMetrics } from '../services/wheelMetrics';
 import { localDateKey, isHabitScheduled, habitStats, setHabitCompletion } from '../services/habits';
 import { setGoalProgress, goalDailyStats, toggleGoalDailyCompletion } from '../services/goals';
 import { filterAssessments, filterAssessmentsInRange, habitOverview, habitOverviewRange, habitBreakdown, goalOverview, goalHistoryAnalytics, periodStart, previousPeriodRange, type AnalyticsPeriod } from '../services/analytics';
-import { prepareBackupFile, deliverBackupFile, validateBackup, restoreBackup, restoreLatestCheckpoint, isEncryptedBackup, decryptBackupEnvelope, type BackupEnvelope } from '../services/backup';
+import { prepareBackupFile, deliverBackupFile, validateBackup, restoreBackup, restoreLatestCheckpoint, isEncryptedBackup, decryptBackupEnvelope, configureAutomaticBackups, disableAutomaticBackups, getAutomaticBackupStatus, runAutomaticBackupIfDue, type BackupEnvelope } from '../services/backup';
 import type { Category, Goal, GoalProgress, Habit, HabitFrequency, HabitCompletion, WheelAssessment } from '../types/domain';
 import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, BarChart, Bar, Cell, PieChart, Pie, Legend } from 'recharts';
 
@@ -65,6 +65,11 @@ export default function App(){
  const [habitCalendarId,setHabitCalendarId]=useState<string|null>(null);
  const [habitCalendarMonth,setHabitCalendarMonth]=useState(()=>localDateKey().slice(0,7));
  const [categoryEditor,setCategoryEditor]=useState<{id?:string;name:string;color:string}|null>(null);
+ const [automaticBackupEnabled,setAutomaticBackupEnabled]=useState(false);
+ const [automaticBackupLastDate,setAutomaticBackupLastDate]=useState<string|null>(null);
+ const [automaticBackupDialog,setAutomaticBackupDialog]=useState(false);
+ const [automaticBackupPassword,setAutomaticBackupPassword]=useState('');
+ const [automaticBackupPasswordConfirm,setAutomaticBackupPasswordConfirm]=useState('');
  const [exportPasswordDialog,setExportPasswordDialog]=useState(false);
  const [exportPassword,setExportPassword]=useState('');
  const [exportPasswordConfirm,setExportPasswordConfirm]=useState('');
@@ -98,6 +103,31 @@ export default function App(){
  const refresh=async()=>{const [c,a,g,gp,h,hc]=await Promise.all([db.categories.toArray(),db.wheelAssessments.orderBy('assessedAt').reverse().toArray(),db.goals.toArray(),db.goalProgressHistory.toArray(),db.habits.toArray(),db.habitCompletions.toArray()]);setCategories(c.filter(x=>!x.archived).sort((a,b)=>a.sortOrder-b.sortOrder));setAssessments(a);setGoals(g);setGoalHistory(gp);setHabits(h);setCompletions(hc);};
  const initializeDatabase=async()=>{setStartupError('');try{let c=await db.categories.toArray();if(!c.length){c=names.map((name,i)=>({id:newId(),name,description:'',color:colors[i],sortOrder:i,archived:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}));await db.categories.bulkAdd(c);}else{const mutedLegacyColors=['#777773','#8a8983','#6f706d','#99958e','#77736f','#aaa69e','#85847f','#625f5a','#F06B6B','#F2A541','#E5C84B','#55B98A','#42A9C7','#5D8FE8','#9A78D8','#E178B5'];await Promise.all(c.filter(x=>legacyNames[x.name]||mutedLegacyColors.includes(x.color)).map(x=>db.categories.update(x.id,{...(legacyNames[x.name]?{name:legacyNames[x.name]}:{}),...(mutedLegacyColors.includes(x.color)?{color:colors[Math.max(0,Math.min(colors.length-1,x.sortOrder))]}:{}),updatedAt:new Date().toISOString()})));}await refresh();setReady(true);}catch(error){console.error('[database-init] failed',error);setStartupError(error instanceof Error?error.message:'Невідома помилка локальної бази даних.');}};
  useEffect(()=>{void initializeDatabase();},[]);
+ useEffect(()=>{
+  if(!ready)return;
+  let active=true;
+  const checkAutomaticBackup=async()=>{
+   try{
+    const status=await getAutomaticBackupStatus();
+    if(!active)return;
+    setAutomaticBackupEnabled(status.enabled);
+    setAutomaticBackupLastDate(status.lastBackupDate);
+    if(!status.enabled)return;
+    const created=await runAutomaticBackupIfDue();
+    if(created&&active){
+     const updated=await getAutomaticBackupStatus();
+     setAutomaticBackupLastDate(updated.lastBackupDate);
+     setMessage('Щоденну зашифровану копію збережено в Завантаженнях.');
+    }
+   }catch(error){
+    console.error('[automatic-backup] failed',error);
+    if(active)setMessage(error instanceof Error?'Не вдалося створити автоматичну копію: '+error.message:'Не вдалося створити автоматичну копію.');
+   }
+  };
+  void checkAutomaticBackup();
+  const timer=window.setInterval(()=>void checkAutomaticBackup(),15*60*1000);
+  return()=>{active=false;window.clearInterval(timer);};
+ },[ready]);
  const latest=assessments[0],metrics=latest?calculateWheelMetrics(latest.values):null,today=localDateKey();
  const previousAssessment=assessments[1]??null;
  const strongestArea=latest?.values.length?latest.values.reduce((best,value)=>value.score>best.score?value:best):null;
@@ -135,6 +165,29 @@ export default function App(){
  async function saveHabit(){if(!habitEditor?.title.trim())return;const values={title:habitEditor.title.trim(),description:habitEditor.description.trim(),startDate:habitEditor.startDate,frequency:habitEditor.frequency,weekdays:habitEditor.weekdays,categoryId:habitEditor.categoryId||null,reminderTime:habitEditor.reminderTime||null};if(habitEditor.id){await db.habits.update(habitEditor.id,values);setMessage('Звичку оновлено.');}else{await db.habits.add({id:newId(),...values,active:true});setMessage('Звичку додано.');}setHabitEditor(null);await refresh();}
  async function saveWheel(){const values=categories.map(c=>({categoryId:c.id,categoryName:c.name,score:scores[c.id]??5,comment:comments[c.id]??''}));await db.wheelAssessments.add({id:newId(),assessedAt:new Date().toISOString(),values,...calculateWheelMetrics(values),schemaVersion:1});await refresh();setMessage('Оцінювання збережено.');}
 
+ async function enableAutomaticBackup(){
+  if(automaticBackupPassword.length<12){setMessage('Пароль має містити щонайменше 12 символів.');return;}
+  if(automaticBackupPassword!==automaticBackupPasswordConfirm){setMessage('Паролі не збігаються.');return;}
+  try{
+   await configureAutomaticBackups(automaticBackupPassword);
+   setAutomaticBackupEnabled(true);
+   setAutomaticBackupDialog(false);
+   setAutomaticBackupPassword('');
+   setAutomaticBackupPasswordConfirm('');
+   const created=await runAutomaticBackupIfDue();
+   const status=await getAutomaticBackupStatus();
+   setAutomaticBackupLastDate(status.lastBackupDate);
+   setMessage(created?'Автоматичне копіювання увімкнено. Перша зашифрована копія збережена в Завантаженнях.':'Автоматичне копіювання увімкнено.');
+  }catch(e){setMessage(e instanceof Error?e.message:'Не вдалося налаштувати автоматичне копіювання.');}
+ }
+ async function turnOffAutomaticBackup(){
+  try{
+   await disableAutomaticBackups();
+   setAutomaticBackupEnabled(false);
+   setAutomaticBackupLastDate(null);
+   setMessage('Автоматичне резервне копіювання вимкнено.');
+  }catch(e){setMessage(e instanceof Error?e.message:'Не вдалося вимкнути автоматичне копіювання.');}
+ }
  async function prepareEncryptedBackup(){
   if(exportPassword.length<12){setMessage('Пароль має містити щонайменше 12 символів.');return;}
   if(exportPassword!==exportPasswordConfirm){setMessage('Паролі не збігаються.');return;}
@@ -222,10 +275,12 @@ export default function App(){
  {categoryEditor&&<div className="modal-backdrop" onClick={()=>setCategoryEditor(null)}><section className="modal category-editor-modal" role="dialog" aria-modal="true" aria-labelledby="category-editor-title" onClick={e=>e.stopPropagation()}><h2 id="category-editor-title">{categoryEditor.id?'Редагувати сферу':'Нова сфера життя'}</h2><label className="goal-field">Назва сфери<input autoFocus value={categoryEditor.name} onChange={e=>setCategoryEditor(v=>v?{...v,name:e.target.value}:v)} maxLength={60}/></label><div className="category-color-field"><strong>Колір сфери</strong><div className="category-color-options">{categoryPalette.map(color=><button type="button" key={color} aria-label={'Колір '+color} aria-pressed={categoryEditor.color===color} className={categoryEditor.color===color?'selected':''} style={{'--category-swatch':color} as React.CSSProperties} onClick={()=>setCategoryEditor(v=>v?{...v,color}:v)}><span/></button>)}</div><label className="custom-category-color">Власний колір<input type="color" aria-label="Власний колір сфери" value={categoryEditor.color} onChange={e=>setCategoryEditor(v=>v?{...v,color:e.target.value}:v)}/></label></div><div className="dialog-actions"><button className="secondary" onClick={()=>setCategoryEditor(null)}>Скасувати</button><button className="primary" onClick={saveCategory}>Зберегти</button></div></section></div>}
  {dialog&&<div className="modal-backdrop" onClick={()=>closeDialog(null)}><section className="modal app-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" onClick={e=>e.stopPropagation()}><h2 id="dialog-title">{dialog.title}</h2><p>{dialog.label}</p>{dialog.kind==='text'&&<textarea autoFocus value={dialog.value} onChange={e=>setDialog(d=>d?{...d,value:e.target.value}:d)} rows={dialog.value.length>90?5:2}/>}<div className="dialog-actions"><button className="secondary" onClick={()=>closeDialog(null)}>Скасувати</button><button className="primary" onClick={()=>closeDialog(dialog.kind==='confirm'?true:dialog.value)}>Підтвердити</button></div></section></div>}
  {message&&<div role="status" className="toast" key={message} onClick={()=>setMessage('')}>{message}</div>}
+ {automaticBackupDialog&&<div className="modal-backdrop" onClick={()=>{setAutomaticBackupDialog(false);setAutomaticBackupPassword('');setAutomaticBackupPasswordConfirm('');}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="automatic-backup-title" onClick={e=>e.stopPropagation()}><h2 id="automatic-backup-title">Налаштувати автоматичні копії</h2><p className="muted">Створи пароль від копій. Він не зберігатиметься; зашифрований ключ зберігатиметься локально на цьому пристрої. Для відновлення на іншому пристрої знадобиться цей пароль.</p><label className="goal-field">Пароль<input type="password" autoComplete="new-password" autoFocus value={automaticBackupPassword} onChange={e=>setAutomaticBackupPassword(e.target.value)} minLength={12}/></label><label className="goal-field">Підтвердження пароля<input type="password" autoComplete="new-password" value={automaticBackupPasswordConfirm} onChange={e=>setAutomaticBackupPasswordConfirm(e.target.value)} minLength={12}/></label><div className="dialog-actions"><button className="secondary" onClick={()=>{setAutomaticBackupDialog(false);setAutomaticBackupPassword('');setAutomaticBackupPasswordConfirm('');}}>Скасувати</button><button className="primary" disabled={automaticBackupPassword.length<12||automaticBackupPassword!==automaticBackupPasswordConfirm} onClick={()=>void enableAutomaticBackup()}>Увімкнути</button></div></section></div>}
  {exportPasswordDialog&&<div className="modal-backdrop" onClick={()=>{setExportPasswordDialog(false);setExportPassword('');setExportPasswordConfirm('');}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="export-password-title" onClick={e=>e.stopPropagation()}><h2 id="export-password-title">Захист резервної копії</h2><p className="muted">Пароль потрібен для відновлення даних. Збережи його в надійному місці.</p><label className="goal-field">Пароль<input type="password" autoComplete="new-password" autoFocus value={exportPassword} onChange={e=>setExportPassword(e.target.value)} minLength={12}/></label><label className="goal-field">Підтвердження пароля<input type="password" autoComplete="new-password" value={exportPasswordConfirm} onChange={e=>setExportPasswordConfirm(e.target.value)} minLength={12}/></label><div className="dialog-actions"><button className="secondary" onClick={()=>{setExportPasswordDialog(false);setExportPassword('');setExportPasswordConfirm('');}}>Скасувати</button><button className="primary" disabled={exportPassword.length<12||exportPassword!==exportPasswordConfirm} onClick={()=>void prepareEncryptedBackup()}>Зашифрувати</button></div></section></div>}
  {importPasswordDialog&&<div className="modal-backdrop" onClick={()=>{setImportPasswordDialog(false);setEncryptedImport(null);setImportPassword('');}}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="import-password-title" onClick={e=>e.stopPropagation()}><h2 id="import-password-title">Розшифрувати резервну копію</h2><p className="muted">Введи пароль, який використовувався під час експорту.</p><label className="goal-field">Пароль<input type="password" autoComplete="current-password" autoFocus value={importPassword} onChange={e=>setImportPassword(e.target.value)}/></label><div className="dialog-actions"><button className="secondary" onClick={()=>{setImportPasswordDialog(false);setEncryptedImport(null);setImportPassword('');}}>Скасувати</button><button className="primary" disabled={!importPassword} onClick={()=>void decryptImportedBackup()}>Розшифрувати</button></div></section></div>}
  {backup&&<div className="modal-backdrop"><section className="modal"><h2>Відновлення даних</h2><p>Файл перевірено. Обери дію:</p><select value={restoreMode} onChange={e=>setRestoreMode(e.target.value as 'replace'|'merge')}><option value="replace">Замінити поточні дані</option><option value="merge">Об’єднати з поточними</option></select><button className="primary full" onClick={async()=>{try{await restoreBackup(backup,restoreMode);setBackup(null);await refresh();setMessage('Дані відновлено.');}catch(e){setMessage(e instanceof Error?e.message:'Помилка відновлення.');}}}>Підтвердити</button><button className="secondary full" onClick={()=>setBackup(null)}>Скасувати</button></section></div>}
  {(updateAvailable||!isOnline)&&<div className="app-status-banner" role="status">{!isOnline?<span>Немає з’єднання. Доступні збережені дані.</span>:<><span>Доступна нова версія Life Balance.</span><button type="button" onClick={async()=>{const reg=await navigator.serviceWorker.getRegistration();if(reg?.waiting){activateUpdate.current=true;reg.waiting.postMessage({type:'SKIP_WAITING'});}else{setUpdateAvailable(false);void reg?.update();}}}>Оновити</button></>}</div>}
+ {tab==='Налаштування'&&<section className="content data-card automatic-backup-card"><div><h3>Автоматичне резервне копіювання</h3><p>Створювати щодня зашифровану копію в Завантаженнях, поки застосунок відкритий. Браузер може попросити дозволити автоматичні завантаження.</p></div>{automaticBackupEnabled?<><div className="storage-status-row"><span>Стан</span><strong>Увімкнено{automaticBackupLastDate?` · остання копія ${automaticBackupLastDate}`:''}</strong></div><button className="secondary full" onClick={()=>void turnOffAutomaticBackup()}>Вимкнути автоматичне копіювання</button></>:<button className="primary full" onClick={()=>{setAutomaticBackupPassword('');setAutomaticBackupPasswordConfirm('');setAutomaticBackupDialog(true);}}>Увімкнути щоденне копіювання</button>}</section>}
  <nav className="bottom-nav">{tabs.map(([name,Icon])=><button key={name} className={tab===name?'active':''} onClick={()=>setTab(name)}><Icon size={20}/><span>{name}</span></button>)}</nav></div>;
 }
 function AnalyticsCharts({assessments,categories,habits,completions,goals,goalHistory,period}:{assessments:WheelAssessment[];categories:Category[];habits:Habit[];completions:HabitCompletion[];goals:Goal[];goalHistory:GoalProgress[];period:AnalyticsPeriod}){

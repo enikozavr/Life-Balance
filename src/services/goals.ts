@@ -13,7 +13,7 @@ export async function setGoalProgress(goal: Goal, progress: number, note = '') {
 export function goalDailyStats(goal: Goal, history: GoalProgress[], today: string) {
   const start = goal.startDate ?? goal.createdAt.slice(0, 10);
   const end = goal.deadline;
-  const lastDay = end && end < today ? end : today;
+  const lastDay = end ?? today;
   const totalDays = start <= lastDay
     ? Math.floor((new Date(`${lastDay}T12:00:00`).getTime() - new Date(`${start}T12:00:00`).getTime()) / 86400000) + 1
     : 0;

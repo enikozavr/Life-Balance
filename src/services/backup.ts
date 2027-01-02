@@ -110,9 +110,6 @@ export async function restoreLatestCheckpoint() {
   await db.transaction('rw', tables as any, async () => {
     for (const name of tableNames) {
       if (name === 'backupHistory') continue;
-    }
-    for (const name of tableNames) {
-      if (name === 'backupHistory') continue;
       const rows = snapshot[name] as any[];
       await (db as any)[name].clear();
       if (rows.length) await (db as any)[name].bulkPut(rows);

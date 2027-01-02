@@ -569,3 +569,48 @@ body:before{content:"";position:fixed;z-index:0;pointer-events:none;inset:0;back
 :root[data-theme="dark"] .category-bar-button .category-meter-wrap{background:rgba(255,255,255,.09)}
 @media(max-width:390px){.category-bar-button .category-meter-wrap{min-height:39px}.category-bar-button .category-meter-label{left:10px;font-size:11px;max-width:calc(100% - 86px)}.category-history-chart{height:155px}}
 @media(prefers-reduced-motion:reduce){.category-detail{animation:none}.category-bar-button .category-meter>span,.category-chevron{transition:none}}
+
+
+/* Dashboard interactions and responsive goal chart containment */
+.metrics .metric-card-button{
+ min-width:0;
+ width:100%;
+ display:block;
+ padding:18px;
+ border:1px solid var(--line);
+ border-radius:20px;
+ background:var(--card);
+ color:var(--text);
+ text-align:left;
+ box-shadow:0 4px 18px rgba(20,30,25,.035);
+}
+.metrics .metric-card-button span{display:block;color:var(--muted);font-size:12px}
+.metrics .metric-card-button strong{display:block;font-size:30px;margin-top:8px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.metrics .metric-card-button small{font-size:13px;color:var(--muted);margin-left:3px}
+.metrics .metric-card-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.category-row-inline{padding:3px 0}
+.category-bar-button{width:100%;max-width:100%}
+.category-bar-button .category-meter-wrap{min-height:44px;border-radius:8px}
+.category-bar-button .category-meter>span{opacity:.72}
+.category-bar-button .category-meter-label{left:13px}
+.category-bar-button .category-meter-wrap>b{right:34px}
+.goal-card,.goal-card.expanded{min-width:0;overflow:hidden}
+.goal-card .goal-chart{width:100%;max-width:100%;min-width:0;overflow:hidden}
+.goal-card .goal-chart svg{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:200/70;overflow:visible}
+.goal-card .goal-chart .chart-caption{display:flex;justify-content:space-between;gap:8px;max-width:100%;min-width:0}
+.bottom-nav button.active{
+ color:var(--accent-strong)!important;
+ background:var(--accent-soft)!important;
+ border:1px solid color-mix(in srgb,var(--accent) 42%,transparent)!important;
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--accent) 16%,white),0 3px 12px color-mix(in srgb,var(--accent) 14%,transparent)!important;
+}
+:root[data-theme="dark"] .bottom-nav button.active{
+ color:var(--accent-strong)!important;
+ background:var(--accent-soft)!important;
+ border-color:color-mix(in srgb,var(--accent) 48%,transparent)!important;
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--accent) 20%,white),0 3px 14px color-mix(in srgb,var(--accent) 18%,transparent)!important;
+}
+@media(max-width:390px){
+ .category-bar-button .category-meter-wrap{min-height:42px}
+ .goal-card .goal-chart svg{width:100%}
+}

@@ -12,20 +12,37 @@ async function digest(value: unknown) {
 }
 async function snapshot(): Promise<BackupData> {
   const data = {} as BackupData;
-  for (const name of tableNames) {
-    const rows = await (db as any)[name].toArray();
-    // Internal restore checkpoints are intentionally not nested inside exports.
-    data[name] = name === 'backupHistory' ? rows.filter((row: any) => row.kind !== 'internal').map((row: any) => ({ id: row.id, createdAt: row.createdAt, kind: row.kind, recordCount: row.recordCount })) : rows;
-  }
+  const tables = tableNames.map(name => (db as any)[name]);
+  await db.transaction('r', tables as any, async () => {
+    for (const name of tableNames) {
+      const rows = await (db as any)[name].toArray();
+      // Internal restore checkpoints are intentionally not nested inside exports.
+      data[name] = name === 'backupHistory' ? rows.filter((row: any) => row.kind !== 'internal').map((row: any) => ({ id: row.id, createdAt: row.createdAt, kind: row.kind, recordCount: row.recordCount })) : rows;
+    }
+  });
   return data;
 }
 export async function exportBackupFile() {
   const payload = { format: 'life-balance-backup' as const, version: 1 as const, createdAt: new Date().toISOString(), data: await snapshot() };
   const file: BackupEnvelope = { ...payload, checksum: await digest(payload) };
+  const filename = `life-balance-backup-${new Date().toISOString().slice(0,10)}.json`;
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+  // Prefer the native share sheet on iOS so the user can save to Files, AirDrop, or iCloud Drive.
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const sharedFile = new File([blob], filename, { type: 'application/json' });
+    const shareData: ShareData = { files: [sharedFile], title: 'Life Balance — резервна копія' };
+    if (!navigator.canShare || navigator.canShare({ files: [sharedFile] })) {
+      await navigator.share(shareData);
+      return;
+    }
+  }
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = `life-balance-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
-  URL.revokeObjectURL(url);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  // Safari may start consuming the download asynchronously; revoke after the click has settled.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 const primaryKeys: Record<TableName, string> = {
   categories: 'id', wheelAssessments: 'id', goals: 'id', goalProgressHistory: 'id',

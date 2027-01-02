@@ -35,3 +35,20 @@ test('records goal completion in analytics history', async ({ page }) => {
   const movement = page.locator('.analytics-goal-movement .goal-movement-grid');
   await expect(movement.locator('strong').first()).toHaveText('1');
 });
+
+
+test('shows a monthly activity calendar with day details and month navigation', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Аналітика' }).click();
+  await expect(page.getByRole('heading', { name: 'Календар активності' })).toBeVisible();
+  await expect(page.getByText('Пн', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Попередній місяць' })).toBeEnabled();
+  const month = page.locator('.activity-month-nav strong');
+  const currentMonth = await month.textContent();
+  await page.getByRole('button', { name: 'Попередній місяць' }).click();
+  await expect(month).not.toHaveText(currentMonth ?? '');
+  await expect(page.getByRole('button', { name: 'Наступний місяць' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Наступний місяць' }).click();
+  await expect(month).toHaveText(currentMonth ?? '');
+  await expect(page.locator('.activity-day-detail')).toBeVisible();
+});

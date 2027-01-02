@@ -4,9 +4,13 @@ import { db, newId } from '../database/db';
 export async function setGoalProgress(goal: Goal, progress: number, note = '') {
   const value = Math.max(0, Math.min(100, Math.round(progress)));
   const status = value === 100 ? 'completed' : value > 0 ? 'in-progress' : 'planned';
+  const changedAt = new Date().toISOString();
   await db.transaction('rw', db.goals, db.goalProgressHistory, async () => {
     await db.goals.update(goal.id, { progress: value, status });
-    await db.goalProgressHistory.add({ id: newId(), goalId: goal.id, progress: value, changedAt: new Date().toISOString(), note } satisfies GoalProgress);
+    await db.goalProgressHistory.add({ id: newId(), goalId: goal.id, progress: value, changedAt, note, kind: 'progress' } satisfies GoalProgress);
+    if (status !== goal.status) {
+      await db.goalProgressHistory.add({ id: newId(), goalId: goal.id, progress: value, changedAt, note: `Статус змінено: ${goal.status} → ${status}`, kind: 'status-change', previousStatus: goal.status, newStatus: status } satisfies GoalProgress);
+    }
   });
 }
 

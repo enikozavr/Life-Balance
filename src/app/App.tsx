@@ -34,7 +34,7 @@ function buildActivityCalendar(month:string,habits:Habit[],completions:HabitComp
   const pendingHabits=key===today?scheduled.filter(h=>!doneHabits.includes(h.title)).map(h=>h.title):[];
   const events=history.filter(item=>(item.kind==='daily-checkin'&&item.date===key)||(item.kind!=='daily-checkin'&&item.kind!=='deadline-change'&&localDateKey(new Date(item.changedAt))===key));
   const goalCheckins=events.filter(item=>item.kind==='daily-checkin').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
-  const goalUpdates=events.filter(item=>item.kind==='progress').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
+  const goalUpdates=events.filter(item=>item.kind==='progress'||!item.kind).map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
   const completedGoals=events.filter(item=>item.kind==='status-change'&&item.newStatus==='completed').map(item=>goals.find(g=>g.id===item.goalId)?.title??'Ціль');
   days.push({date:key,day,inMonth:true,scheduled:scheduled.length,doneHabits,missedHabits,pendingHabits,goalCheckins,goalUpdates,completedGoals});
  }

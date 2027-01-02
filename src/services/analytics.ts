@@ -14,7 +14,7 @@ export function previousPeriodRange(period:AnalyticsPeriod,now=new Date()):{star
   const currentStart=periodStart(period,now);
   if(!currentStart)return null;
   const end=new Date(currentStart);end.setDate(end.getDate()-1);
-  const start=new Date(end);start.setDate(start.getDate()-(periodDays[period]-1));
+  const start=new Date(end);start.setDate(start.getDate()-(periodDays[period as keyof typeof periodDays]-1));
   return {start,end};
 }
 export function filterAssessments(assessments: WheelAssessment[], period: AnalyticsPeriod, now = new Date()) {

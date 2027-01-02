@@ -12,8 +12,29 @@ test('shows analytics sections and period controls without sample data', async (
   await expect(page.getByRole('heading', { name: 'Що відбувається' })).toBeVisible();
   const insightItem = page.locator('.analytics-insight-item').first();
   await expect(insightItem).toBeVisible();
-  await expect(insightItem).toHaveAttribute('draggable', 'true');
   expect(await insightItem.evaluate(element => getComputedStyle(element).fontSize)).toBe('15px');
+  const getBlockOrder = () => page.locator('.analytics-draggable-block').evaluateAll(elements =>
+    elements.slice()
+      .sort((a, b) => Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order))
+      .map(element => (element as HTMLElement).dataset.analyticsBlock)
+  );
+  const initialBlockOrder = await getBlockOrder();
+  await page.locator('[data-analytics-block="activity-calendar"] .analytics-block-grip')
+    .dragTo(page.locator('[data-analytics-block="goal-summary"] .analytics-block-grip'));
+  await expect.poll(getBlockOrder).toEqual([
+    'comparison',
+    'activity-calendar',
+    'goal-summary',
+    ...initialBlockOrder.slice(2).filter(id => id !== 'activity-calendar'),
+  ]);
+  await page.reload();
+  await page.getByRole('button', { name: 'Аналітика' }).click();
+  await expect.poll(getBlockOrder).toEqual([
+    'comparison',
+    'activity-calendar',
+    'goal-summary',
+    ...initialBlockOrder.slice(2).filter(id => id !== 'activity-calendar'),
+  ]);
   await expect(page.getByRole('heading', { name: 'Звички окремо' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Зміни сфер' })).toBeVisible();
 
